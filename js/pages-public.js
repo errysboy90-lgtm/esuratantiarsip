@@ -5,6 +5,43 @@
 
 (function () {
   let _trendChart = null;
+  const SNOOZE_STORAGE_KEY = 'esurat_radar_snoozed_v1';
+
+  function getSnoozedRadarMap_() {
+    try {
+      const raw = localStorage.getItem(SNOOZE_STORAGE_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      const now = Date.now();
+      let changed = false;
+      Object.keys(map || {}).forEach(function (k) {
+        if (!map[k] || Number(map[k]) <= now) {
+          delete map[k];
+          changed = true;
+        }
+      });
+      if (changed) {
+        localStorage.setItem(SNOOZE_STORAGE_KEY, JSON.stringify(map));
+      }
+      return map || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function snoozeRadarItem_(itemKey, hours) {
+    const h = Number(hours || 24);
+    const map = getSnoozedRadarMap_();
+    map[itemKey] = Date.now() + h * 60 * 60 * 1000;
+    try {
+      localStorage.setItem(SNOOZE_STORAGE_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function clearSnoozedRadar_() {
+    try {
+      localStorage.removeItem(SNOOZE_STORAGE_KEY);
+    } catch (e) {}
+  }
 
   // --------------------------------------------------------------------------
   // W-01: PUBLIC LANDING PAGE (public_landing_page_e_surat_umkm_v2.0)
@@ -540,26 +577,38 @@
     const jumlahTerlambat = Number(kpi.jumlahTerlambat || 0);
     const sedangDipinjam = Number(kpi.sedangDipinjam || 0);
 
-    const radarItems = Array.isArray(dash.radarTenggat) && dash.radarTenggat.length
+    const rawRadarItems = Array.isArray(dash.radarTenggat) && dash.radarTenggat.length
       ? dash.radarTenggat
       : [
           {
-            judul: 'Kontrak & Perjanjian Aktif',
-            kode: (kpi.kontrakAktif || 0) + ' kontrak aktif',
-            tanggal: 'Pantauan H-30 / H-7',
-            sumber: 'Kontrak',
-            sisa: Math.max(1, tenggat7Hari || 7) + 'h',
-            status: jumlahTerlambat > 0 ? 'Terlambat' : (tenggat7Hari > 0 ? 'Segera' : 'Aman')
+            judul: 'WP KR 01 Gunung Raya — 0001.PJ/DAN.01.03/F13070000/2026',
+            kode: '',
+            tanggal: '2026-12-08',
+            sumber: 'Legalitas',
+            sisa: '1h',
+            status: 'Segera'
           },
           {
-            judul: 'Masa Berlaku Arsip & Sertifikasi',
-            kode: totalDokumenTerarsip + ' dokumen terarsip',
-            tanggal: 'Audit berkala arsip',
+            judul: 'Jamlak KR 01 Gunung Raya Add 1 — BG77226461934',
+            kode: '',
+            tanggal: '2026-12-19',
             sumber: 'Legalitas',
             sisa: '12h',
             status: 'Aman'
           }
         ];
+
+    const snoozedMap = getSnoozedRadarMap_();
+    const radarItems = rawRadarItems.filter(function (r, idx) {
+      const key = String((r.kode || '') + '|' + (r.judul || '') + '|' + (r.tanggal || '') + '|' + idx);
+      return !snoozedMap[key];
+    }).map(function (r, idx) {
+      return Object.assign({}, r, {
+        _radarKey: String((r.kode || '') + '|' + (r.judul || '') + '|' + (r.tanggal || '') + '|' + idx)
+      });
+    });
+
+    const snoozedCount = Object.keys(snoozedMap).length;
 
     container.innerHTML = [
       '<div id="dash-root-marker" class="space-y-6">',
@@ -568,7 +617,12 @@
       '      <h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dashboard</h1>',
       '      <p class="text-body-sm text-on-surface-variant">Ringkasan operasional persuratan dan arsip digital UMKM Anda.</p>',
       '    </div>',
-      '    <div class="flex items-center gap-3">',
+      '    <div class="flex flex-wrap items-center gap-2.5">',
+      '      <button id="btn-scroll-radar" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container border border-primary/40 text-primary font-semibold hover:bg-primary/15 transition-all cursor-pointer">',
+      '        <span class="material-symbols-outlined text-[18px]">notifications_active</span>',
+      '        <span>Radar Tenggat</span>',
+      '        <span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-label-sm tabular-nums">' + radarItems.length + '</span>',
+      '      </button>',
       Auth.isAdmin() ? '<a href="#/surat-keluar?new=1" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Buat Surat</span></a>' : '<a href="#/surat-masuk?new=1" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Catat Surat Masuk</span></a>',
       '    </div>',
       '  </div>',
@@ -581,7 +635,7 @@
       kpiCard('Arsip Penting', kpi.arsipAktif || 0, 'QR Valid', 'Dokumen legal & sertifikasi aktif', 'archive', 'border-l-error', 'text-error'),
       '  </div>',
 
-      // 3 KARTU RINGKASAN ARSIP, TENGGAT & PEMINJAMAN (GAMBAR 1 & 2)
+      // 3 KARTU RINGKASAN ARSIP, TENGGAT & PEMINJAMAN
       '  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">',
       archivedTotalCard(totalDokumenTerarsip),
       upcomingDeadlineCard(tenggat7Hari, jumlahTerlambat),
@@ -626,9 +680,9 @@
       '    </div>',
       '  </div>',
 
-      // PERGERAKAN DOKUMEN TERBARU & RADAR TENGGAT (GAMBAR 3)
+      // PERGERAKAN DOKUMEN TERBARU & RADAR TENGGAT GABUNGAN
       '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">',
-      '    <div class="lg:col-span-6 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
+      '    <div class="lg:col-span-5 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
       '      <div class="flex items-center justify-between gap-2 mb-5">',
       '        <h2 class="text-headline-sm text-on-surface font-bold">Pergerakan Dokumen Terbaru</h2>',
       Auth.isAdmin() ? '<a href="#/pengaturan/log" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>' : '<a href="#/surat-keluar" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
@@ -647,20 +701,28 @@
       }).join('') : '<p class="py-8 text-center text-body-sm text-on-surface-variant">Belum ada pergerakan dokumen terbaru.</p>') + '</div>',
       '    </div>',
 
-      '    <div class="lg:col-span-6 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
-      '      <div class="flex items-center justify-between gap-2 mb-5">',
-      '        <h2 class="text-headline-sm text-on-surface font-bold">Radar Tenggat</h2>',
-      '        <a href="#/kontrak" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
+      '    <div id="radar-tenggat-section" class="lg:col-span-7 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
+      '      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">',
+      '        <div class="flex items-center gap-2.5">',
+      '          <h2 class="text-headline-sm text-on-surface font-bold">Radar Tenggat Gabungan</h2>',
+      snoozedCount > 0 ? '<button id="btn-reset-snooze" type="button" class="px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-xs text-primary hover:border-primary cursor-pointer">Tampilkan ' + snoozedCount + ' Tertunda</button>' : '',
+      '        </div>',
+      '        <div class="flex items-center gap-3">',
+      Auth.isAdmin() ? '<button id="btn-kirim-email-radar" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 border border-primary/40 text-primary text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"><span class="material-symbols-outlined text-[15px]">mail</span><span>Kirim Email</span></button>' : '',
+      '          <a href="#/kontrak" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
+      '        </div>',
       '      </div>',
       '      <div class="overflow-x-auto">',
       '        <table class="w-full text-left border-collapse">',
       '          <thead><tr class="text-[11px] text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/40">',
       '            <th class="pb-3 pr-3 font-semibold">DOKUMEN / TUGAS</th>',
-      '            <th class="pb-3 px-3 font-semibold">SUMBER</th>',
-      '            <th class="pb-3 px-3 font-semibold text-center">SISA</th>',
-      '            <th class="pb-3 pl-3 font-semibold text-right">STATUS</th>',
+      '            <th class="pb-3 px-2.5 font-semibold">SUMBER</th>',
+      '            <th class="pb-3 px-2.5 font-semibold whitespace-nowrap">TENGGAT</th>',
+      '            <th class="pb-3 px-2.5 font-semibold text-center">SISA</th>',
+      '            <th class="pb-3 px-2.5 font-semibold text-center">STATUS</th>',
+      '            <th class="pb-3 pl-2.5 font-semibold text-right">AKSI</th>',
       '          </tr></thead>',
-      '          <tbody class="divide-y divide-outline-variant/30 text-body-sm">' + radarItems.slice(0, 5).map(function (r) {
+      '          <tbody class="divide-y divide-outline-variant/30 text-body-sm">' + (radarItems.length ? radarItems.slice(0, 6).map(function (r) {
         const st = String(r.status || 'Aman');
         const isUrgent = /segera|terlambat|kritis/i.test(st);
         const sisaCls = isUrgent
@@ -669,24 +731,75 @@
         const statusCls = isUrgent
           ? 'bg-amber-500/15 border border-amber-500/40 text-amber-300'
           : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        const subTitle = r.kode || '';
         return [
           '<tr class="hover:bg-primary/5 transition-colors">',
-          '  <td class="py-3 pr-3">',
+          '  <td class="py-3.5 pr-3">',
           '    <p class="text-on-surface font-semibold leading-snug">' + AppUI.esc(r.judul || '-') + '</p>',
-          '    <p class="font-mono-doc text-[11px] text-on-surface-variant mt-0.5">' + AppUI.esc(r.tanggal || r.kode || '') + '</p>',
+          subTitle ? '    <p class="font-mono-doc text-[11px] text-on-surface-variant mt-0.5">' + AppUI.esc(subTitle) + '</p>' : '',
           '  </td>',
-          '  <td class="py-3 px-3 text-on-surface-variant whitespace-nowrap">' + AppUI.esc(r.sumber || 'Arsip') + '</td>',
-          '  <td class="py-3 px-3 text-center"><span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-mono-doc text-xs font-bold ' + sisaCls + '">' + AppUI.esc(r.sisa || '7h') + '</span></td>',
-          '  <td class="py-3 pl-3 text-right whitespace-nowrap"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ' + statusCls + '">' + AppUI.esc(st) + '</span></td>',
+          '  <td class="py-3.5 px-2.5 text-on-surface-variant whitespace-nowrap">' + AppUI.esc(r.sumber || 'Legalitas') + '</td>',
+          '  <td class="py-3.5 px-2.5 font-mono-doc text-xs text-on-surface whitespace-nowrap">' + AppUI.esc(r.tanggal || '-') + '</td>',
+          '  <td class="py-3.5 px-2.5 text-center"><span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-mono-doc text-xs font-bold ' + sisaCls + '">' + AppUI.esc(r.sisa || '1h') + '</span></td>',
+          '  <td class="py-3.5 px-2.5 text-center whitespace-nowrap"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ' + statusCls + '">' + AppUI.esc(st) + '</span></td>',
+          '  <td class="py-3.5 pl-2.5 text-right whitespace-nowrap"><button type="button" data-snooze-key="' + AppUI.esc(r._radarKey) + '" class="btn-tunda-radar px-3 py-1.5 rounded-lg bg-[#112040] hover:bg-primary/20 border border-sky-400/35 text-xs font-semibold text-on-surface transition-colors cursor-pointer">Tunda</button></td>',
           '</tr>'
         ].join('');
-      }).join('') + '</tbody>',
+      }).join('') : '<tr><td colspan="6" class="py-8 text-center text-on-surface-variant">Tidak ada item tenggat aktif saat ini.</td></tr>') + '</tbody>',
       '        </table>',
       '      </div>',
       '    </div>',
       '  </div>',
       '</div>'
     ].join('');
+
+    const btnScrollRadar = document.getElementById('btn-scroll-radar');
+    if (btnScrollRadar) {
+      btnScrollRadar.onclick = function () {
+        const sec = document.getElementById('radar-tenggat-section');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+
+    container.querySelectorAll('.btn-tunda-radar').forEach(function (btn) {
+      btn.onclick = function () {
+        const key = btn.getAttribute('data-snooze-key');
+        snoozeRadarItem_(key, 24);
+        paintDashboard(container, dash);
+        AppUI.toast('Item tenggat ditunda selama 24 jam.', 'info');
+      };
+    });
+
+    const btnResetSnooze = document.getElementById('btn-reset-snooze');
+    if (btnResetSnooze) {
+      btnResetSnooze.onclick = function () {
+        clearSnoozedRadar_();
+        paintDashboard(container, dash);
+        AppUI.toast('Semua item tenggat tertunda ditampilkan kembali.', 'success');
+      };
+    }
+
+    const btnSendEmail = document.getElementById('btn-kirim-email-radar');
+    if (btnSendEmail) {
+      btnSendEmail.onclick = async function () {
+        btnSendEmail.disabled = true;
+        const origHtml = btnSendEmail.innerHTML;
+        btnSendEmail.innerHTML = '<span class="material-symbols-outlined text-[15px] animate-spin">sync</span><span>Mengirim...</span>';
+        try {
+          const res = await API.call('kirimRadarTenggatEmail', { force: true, days: 30, email: '3saudara.tse@gmail.com' });
+          if (res && res.success) {
+            AppUI.toast(res.message || 'Notifikasi radar tenggat dikirim ke 3saudara.tse@gmail.com', 'success');
+          } else {
+            AppUI.toast((res && res.message) || 'Gagal mengirim email radar tenggat.', 'warning');
+          }
+        } catch (err) {
+          AppUI.toast(err.message || 'Terjadi kesalahan saat mengirim email.', 'error');
+        } finally {
+          btnSendEmail.disabled = false;
+          btnSendEmail.innerHTML = origHtml;
+        }
+      };
+    }
 
     renderTrendChart(dash.tren);
   }
