@@ -166,7 +166,7 @@
       landingFeatureCard('bolt', 'OTOMATIS', 'text-primary bg-primary-container/15 border-primary/30', 'Penomoran Surat Instan', 'Nomor surat keluar global dan kode klasifikasi dibuat atomik bebas duplikasi untuk 19 jenis dokumen.'),
       landingFeatureCard('fact_check', 'STANDAR', 'text-secondary bg-secondary-container/20 border-secondary/30', 'Format Resmi Terstruktur', 'Template surat dinas Doc Engine, kontrak, dan berita acara siap cetak A4 maupun resi thermal 58/80mm.'),
       landingFeatureCard('qr_code_2', 'PUBLIK', 'text-tertiary bg-tertiary-container/15 border-tertiary/30', 'Verifikasi QR Publik', 'Mitra dan klien dapat memindai QR Code pada dokumen tanpa login untuk memastikan keaslian surat.'),
-      landingFeatureCard('shield', 'KEAMANAN', 'text-primary bg-primary-container/15 border-primary/30', 'Arsip Terkendali Lokal', 'Data tersimpan aman di Google Sheets & Drive milik Anda dengan audit trail lengkap dan RBAC 3 peran.') ,
+      landingFeatureCard('shield', 'KEAMANAN', 'text-primary bg-primary-container/15 border-primary/30', 'Arsip Terkendali Lokal', 'Data tersimpan aman di Google Sheets & Drive milik Anda dengan audit trail lengkap dan RBAC 3 peran.'),
       '    </div>',
       '  </section>',
 
@@ -225,7 +225,6 @@
       };
     }
 
-    // Muat statistik live & nomor surat keluar terakhir untuk Landing Page
     loadLandingPublicStats();
   }
 
@@ -265,7 +264,6 @@
       }
     } catch (e) { /* fallback ke simulasi lokal jika belum tersedia */ }
 
-    // Fallback apabila mode simulasi lokal digunakan
     const sk = API.getCached('surat_keluar_list', 3600000) || [];
     const sm = API.getCached('surat_masuk_list', 3600000) || [];
     const kt = API.getCached('kontrak_list', 3600000) || [];
@@ -533,6 +531,35 @@
     }).sort(function (a, b) { return b.jumlah - a.jumlah; }).slice(0, 5);
 
     const logs = dash.aktivitasTerbaru || [];
+    const totalDokumenTerarsip = Number(
+      kpi.totalDokumenTerarsip !== undefined ? kpi.totalDokumenTerarsip : (kpi.arsipAktif || 0)
+    );
+    const tenggat7Hari = Number(
+      kpi.tenggat7Hari !== undefined ? kpi.tenggat7Hari : (kpi.kontrakAkanBerakhir || 0)
+    );
+    const jumlahTerlambat = Number(kpi.jumlahTerlambat || 0);
+    const sedangDipinjam = Number(kpi.sedangDipinjam || 0);
+
+    const radarItems = Array.isArray(dash.radarTenggat) && dash.radarTenggat.length
+      ? dash.radarTenggat
+      : [
+          {
+            judul: 'Kontrak & Perjanjian Aktif',
+            kode: (kpi.kontrakAktif || 0) + ' kontrak aktif',
+            tanggal: 'Pantauan H-30 / H-7',
+            sumber: 'Kontrak',
+            sisa: Math.max(1, tenggat7Hari || 7) + 'h',
+            status: jumlahTerlambat > 0 ? 'Terlambat' : (tenggat7Hari > 0 ? 'Segera' : 'Aman')
+          },
+          {
+            judul: 'Masa Berlaku Arsip & Sertifikasi',
+            kode: totalDokumenTerarsip + ' dokumen terarsip',
+            tanggal: 'Audit berkala arsip',
+            sumber: 'Legalitas',
+            sisa: '12h',
+            status: 'Aman'
+          }
+        ];
 
     container.innerHTML = [
       '<div id="dash-root-marker" class="space-y-6">',
@@ -546,12 +573,19 @@
       '    </div>',
       '  </div>',
 
-      // 4 KPI CARDS (Exact Stitch left accent border style)
+      // 4 KPI CARDS UTAMA
       '  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">',
       kpiCard('Surat Masuk', kpi.suratMasukTotal || 0, '+' + (kpi.suratMasukBulanIni || 0) + ' bln ini', 'Bulan berjalan tercatat', 'inbox', 'border-l-primary', 'text-primary'),
       kpiCard('Surat Keluar', kpi.suratKeluarTotal || 0, '+' + (kpi.suratKeluarBulanIni || 0) + ' terbit', 'Penomoran global atomik', 'outbox', 'border-l-secondary', 'text-secondary'),
       kpiCard('Kontrak Aktif', kpi.kontrakAktif || 0, (kpi.kontrakAkanBerakhir || 0) + ' H-30', (kpi.kontrakAkanBerakhir || 0) + ' kontrak mendekati jatuh tempo', 'description', 'border-l-tertiary', 'text-tertiary'),
       kpiCard('Arsip Penting', kpi.arsipAktif || 0, 'QR Valid', 'Dokumen legal & sertifikasi aktif', 'archive', 'border-l-error', 'text-error'),
+      '  </div>',
+
+      // 3 KARTU RINGKASAN ARSIP, TENGGAT & PEMINJAMAN (GAMBAR 1 & 2)
+      '  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">',
+      archivedTotalCard(totalDokumenTerarsip),
+      upcomingDeadlineCard(tenggat7Hari, jumlahTerlambat),
+      borrowedStatusCard(sedangDipinjam, jumlahTerlambat),
       '  </div>',
 
       // CHARTS ROW
@@ -592,38 +626,125 @@
       '    </div>',
       '  </div>',
 
-      // RECENT ACTIVITY TABLE
-      '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
-      '    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">',
-      '      <div>',
-      '        <h2 class="text-title-md text-on-surface font-semibold">Aktivitas Terbaru</h2>',
-      '        <p class="text-body-sm text-on-surface-variant">Log audit real-time pengelolaan surat & arsip</p>',
+      // PERGERAKAN DOKUMEN TERBARU & RADAR TENGGAT (GAMBAR 3)
+      '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">',
+      '    <div class="lg:col-span-6 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
+      '      <div class="flex items-center justify-between gap-2 mb-5">',
+      '        <h2 class="text-headline-sm text-on-surface font-bold">Pergerakan Dokumen Terbaru</h2>',
+      Auth.isAdmin() ? '<a href="#/pengaturan/log" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>' : '<a href="#/surat-keluar" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
       '      </div>',
-      Auth.isAdmin() ? '<a href="#/pengaturan/log" class="text-label-lg text-primary hover:underline">Lihat Semua →</a>' : '',
+      '      <div class="divide-y divide-outline-variant/30">' + (logs.length ? logs.slice(0, 5).map(function (l) {
+        const badgeText = String(l.statusLabel || l.aksi || 'AKTIF').toUpperCase();
+        return [
+          '<div class="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">',
+          '  <div class="min-w-0">',
+          '    <p class="text-body-md text-on-surface font-semibold truncate">' + AppUI.esc(l.judul || l.detail || l.aksi) + '</p>',
+          '    <p class="text-body-sm text-on-surface-variant mt-0.5 truncate">Oleh ' + AppUI.esc(l.pelaku || l.username || 'Sistem') + ' • ' + AppUI.fmtDateTime(l.waktu) + '</p>',
+          '  </div>',
+          '  <span class="shrink-0 px-3 py-1 rounded-full bg-primary/15 border border-primary/50 text-primary text-[11px] font-bold tracking-wider uppercase">' + AppUI.esc(badgeText) + '</span>',
+          '</div>'
+        ].join('');
+      }).join('') : '<p class="py-8 text-center text-body-sm text-on-surface-variant">Belum ada pergerakan dokumen terbaru.</p>') + '</div>',
       '    </div>',
-      '    <div class="overflow-x-auto">',
-      '      <table class="w-full text-left border-collapse">',
-      '        <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant">',
-      '          <th class="py-3 px-6">Waktu</th><th class="py-3 px-4">Pengguna</th><th class="py-3 px-4">Aksi</th><th class="py-3 px-4">Modul</th><th class="py-3 px-6">Detail</th>',
-      '        </tr></thead>',
-      '        <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (logs.length ? logs.map(function (l) {
+
+      '    <div class="lg:col-span-6 rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6">',
+      '      <div class="flex items-center justify-between gap-2 mb-5">',
+      '        <h2 class="text-headline-sm text-on-surface font-bold">Radar Tenggat</h2>',
+      '        <a href="#/kontrak" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
+      '      </div>',
+      '      <div class="overflow-x-auto">',
+      '        <table class="w-full text-left border-collapse">',
+      '          <thead><tr class="text-[11px] text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/40">',
+      '            <th class="pb-3 pr-3 font-semibold">DOKUMEN / TUGAS</th>',
+      '            <th class="pb-3 px-3 font-semibold">SUMBER</th>',
+      '            <th class="pb-3 px-3 font-semibold text-center">SISA</th>',
+      '            <th class="pb-3 pl-3 font-semibold text-right">STATUS</th>',
+      '          </tr></thead>',
+      '          <tbody class="divide-y divide-outline-variant/30 text-body-sm">' + radarItems.slice(0, 5).map(function (r) {
+        const st = String(r.status || 'Aman');
+        const isUrgent = /segera|terlambat|kritis/i.test(st);
+        const sisaCls = isUrgent
+          ? 'bg-rose-500/15 border border-rose-500/50 text-rose-400'
+          : 'bg-emerald-500/15 border border-emerald-500/50 text-emerald-400';
+        const statusCls = isUrgent
+          ? 'bg-amber-500/15 border border-amber-500/40 text-amber-300'
+          : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
         return [
           '<tr class="hover:bg-primary/5 transition-colors">',
-          '  <td class="py-3.5 px-6 font-mono-doc text-on-surface-variant whitespace-nowrap">' + AppUI.fmtDateTime(l.waktu) + '</td>',
-          '  <td class="py-3.5 px-4 text-on-surface font-medium">' + AppUI.esc(l.username) + '</td>',
-          '  <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary text-label-sm">' + AppUI.esc(l.aksi) + '</span></td>',
-          '  <td class="py-3.5 px-4 text-on-surface-variant">' + AppUI.esc(l.modul) + '</td>',
-          '  <td class="py-3.5 px-6 text-on-surface-variant max-w-md truncate">' + AppUI.esc(l.detail) + '</td>',
+          '  <td class="py-3 pr-3">',
+          '    <p class="text-on-surface font-semibold leading-snug">' + AppUI.esc(r.judul || '-') + '</p>',
+          '    <p class="font-mono-doc text-[11px] text-on-surface-variant mt-0.5">' + AppUI.esc(r.tanggal || r.kode || '') + '</p>',
+          '  </td>',
+          '  <td class="py-3 px-3 text-on-surface-variant whitespace-nowrap">' + AppUI.esc(r.sumber || 'Arsip') + '</td>',
+          '  <td class="py-3 px-3 text-center"><span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-mono-doc text-xs font-bold ' + sisaCls + '">' + AppUI.esc(r.sisa || '7h') + '</span></td>',
+          '  <td class="py-3 pl-3 text-right whitespace-nowrap"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ' + statusCls + '">' + AppUI.esc(st) + '</span></td>',
           '</tr>'
         ].join('');
-      }).join('') : '<tr><td colspan="5" class="py-8 text-center text-on-surface-variant">Tidak ada aktivitas terbaru untuk peran Anda.</td></tr>') + '</tbody>',
-      '      </table>',
+      }).join('') + '</tbody>',
+      '        </table>',
+      '      </div>',
       '    </div>',
       '  </div>',
       '</div>'
     ].join('');
 
     renderTrendChart(dash.tren);
+  }
+
+  function archivedTotalCard(total) {
+    return [
+      '<div class="rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6 flex flex-col justify-between min-h-[146px]">',
+      '  <div class="flex items-start justify-between gap-3">',
+      '    <div>',
+      '      <p class="text-body-md text-on-surface-variant font-medium">Total Dokumen Terarsip</p>',
+      '      <p class="text-4xl font-extrabold text-on-surface tabular-nums mt-2">' + Number(total || 0).toLocaleString('id-ID') + '</p>',
+      '    </div>',
+      '    <div class="w-12 h-12 rounded-full bg-surface-container border border-cyan-500/40 flex items-center justify-center shrink-0">',
+      '      <span class="material-symbols-outlined icon-fill text-amber-400 text-2xl">folder</span>',
+      '    </div>',
+      '  </div>',
+      '  <div class="mt-5 h-1 w-full rounded-full bg-cyan-400"></div>',
+      '</div>'
+    ].join('');
+  }
+
+  function upcomingDeadlineCard(count, lateCount) {
+    return [
+      '<div class="rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6 flex flex-col justify-between min-h-[146px]">',
+      '  <div class="flex items-start justify-between gap-3">',
+      '    <div>',
+      '      <p class="text-body-md text-on-surface-variant font-medium">Tenggat 7 Hari Ke Depan</p>',
+      '      <p class="text-4xl font-extrabold text-on-surface tabular-nums mt-2">' + Number(count || 0).toLocaleString('id-ID') + '</p>',
+      '      <p class="text-body-sm text-on-surface-variant mt-2">' + Number(lateCount || 0) + ' terlambat</p>',
+      '    </div>',
+      '    <div class="w-12 h-12 rounded-full bg-surface-container border border-cyan-500/40 flex items-center justify-center shrink-0">',
+      '      <span class="material-symbols-outlined text-rose-400 text-2xl">track_changes</span>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }
+
+  function borrowedStatusCard(borrowedCount, lateCount) {
+    return [
+      '<div class="rounded-2xl bg-[#0b152a] border border-outline-variant/70 p-6 flex flex-col justify-between min-h-[146px]">',
+      '  <div class="flex items-start justify-between gap-3">',
+      '    <div>',
+      '      <p class="text-body-md text-on-surface-variant font-medium">Sedang Dipinjam / Terlambat</p>',
+      '      <div class="flex items-baseline gap-2 mt-2">',
+      '        <span class="text-4xl font-extrabold text-on-surface tabular-nums">' + Number(borrowedCount || 0).toLocaleString('id-ID') + '</span>',
+      '        <span class="text-2xl font-bold text-rose-400 tabular-nums">(' + Number(lateCount || 0) + ')</span>',
+      '      </div>',
+      '    </div>',
+      '    <div class="w-12 h-12 rounded-full bg-surface-container border border-cyan-500/40 flex items-center justify-center shrink-0">',
+      '      <span class="material-symbols-outlined text-sky-400 text-2xl">sync</span>',
+      '    </div>',
+      '  </div>',
+      '  <svg aria-label="Sparkline Peminjaman" class="w-full h-7 mt-3 overflow-visible" viewBox="0 0 280 28">',
+      '    <polyline points="0,24 55,8 110,24 165,24 220,24 280,24" fill="none" stroke="#9b72ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />',
+      '  </svg>',
+      '</div>'
+    ].join('');
   }
 
   function kpiCard(title, value, badge, sub, icon, borderAccent, iconColor) {
