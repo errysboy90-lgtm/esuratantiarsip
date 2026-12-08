@@ -60,7 +60,7 @@
       '        </div>',
       '        <h1 class="text-3xl sm:text-4xl lg:text-[42px] leading-tight text-on-surface font-extrabold tracking-tight mb-5">',
       '          Satu Pusat Kendali <br class="hidden sm:block" />',
-      '          <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Surat &amp; Arsip Fisik</span>',
+      '          <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Surat & Arsip Fisik</span>',
       '        </h1>',
       '        <p class="text-body-lg text-on-surface-variant mb-8 max-w-xl">',
       '          Kelola surat masuk, surat keluar, kontrak kerja sama, hingga berita acara dalam satu sistem digital terpadu. Dilengkapi penomoran otomatis 19 jenis dokumen dan verifikasi QR Code yang sah.',
@@ -76,13 +76,13 @@
       '          </a>',
       '        </div>',
       '        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">',
-      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">100% Gratis &amp; Tanpa Langganan</span></div>',
+      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">100% Gratis & Tanpa Langganan</span></div>',
       '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">Verifikasi QR Code Instan</span></div>',
-      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">Siap Cetak A4 &amp; Thermal</span></div>',
+      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">Siap Cetak A4 & Thermal</span></div>',
       '        </div>',
       '      </div>',
 
-      // RIGHT HERO MOCKUP CARD
+      // RIGHT HERO MOCKUP CARD + NOMOR SURAT TERAKHIR & STATISTIK LIVE
       '      <div class="lg:col-span-6">',
       '        <div class="glow-card rounded-xl bg-surface-container border border-outline-variant p-6 shadow-2xl relative">',
       '          <div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">',
@@ -97,12 +97,28 @@
       '              <span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>Sistem Aktif',
       '            </span>',
       '          </div>',
+
+      // NOMOR SURAT KELUAR TERAKHIR (LIVE)
+      '          <div class="rounded-lg bg-surface-container-low border border-primary/35 p-4 mb-5">',
+      '            <div class="flex items-center justify-between gap-2 mb-1.5">',
+      '              <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Nomor Surat Keluar Terakhir</span>',
+      '              <span id="lp-last-jenis" class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono-doc text-[11px]">LIVE</span>',
+      '            </div>',
+      '            <div class="flex items-center justify-between gap-2">',
+      '              <code id="lp-last-nomor" class="font-mono-doc text-base sm:text-lg text-primary font-bold tracking-wide truncate">Memuat nomor terbaru...</code>',
+      '              <button id="lp-copy-last" type="button" title="Salin Nomor Surat Terakhir" class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface border border-outline-variant text-xs font-medium transition-colors cursor-pointer">',
+      '                <span class="material-symbols-outlined text-[15px]">content_copy</span><span>Salin</span>',
+      '              </button>',
+      '            </div>',
+      '            <p id="lp-last-tanggal" class="text-[11px] text-on-surface-variant mt-1">Sinkronisasi data register...</p>',
+      '          </div>',
+
       '          <div class="rounded-lg bg-surface-container-low border border-outline-variant p-4 mb-5">',
       '            <div class="flex items-center justify-between mb-3">',
       '              <span class="text-label-md text-on-surface-variant">Aktivitas Persuratan (7 Hari Terakhir)</span>',
-      '              <span class="font-mono-doc text-primary">+24.8%</span>',
+      '              <span class="font-mono-doc text-primary">REAL-TIME</span>',
       '            </div>',
-      '            <svg aria-label="Grafik Aktivitas Persuratan" class="w-full h-28 overflow-visible" viewBox="0 0 400 110">',
+      '            <svg aria-label="Grafik Aktivitas Persuratan" class="w-full h-24 overflow-visible" viewBox="0 0 400 110">',
       '              <defs><linearGradient id="chartFillLanding" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#06b6d4" stop-opacity="0.35"></stop><stop offset="100%" stop-color="#06b6d4" stop-opacity="0.0"></stop></linearGradient></defs>',
       '              <path d="M0,85 C40,75 65,45 105,55 C145,65 170,25 215,35 C260,45 290,18 335,28 C365,34 385,15 400,12 L400,110 L0,110 Z" fill="url(#chartFillLanding)"></path>',
       '              <path d="M0,85 C40,75 65,45 105,55 C145,65 170,25 215,35 C260,45 290,18 335,28 C365,34 385,15 400,12" fill="none" stroke="#4cd7f6" stroke-linecap="round" stroke-width="2.5"></path>',
@@ -110,22 +126,24 @@
       '              <circle cx="335" cy="28" fill="#4edea3" r="4"></circle>',
       '            </svg>',
       '          </div>',
+
+      // 3 KARTU JUMLAH SURAT MASUK, SURAT KELUAR, & KONTRAK
       '          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">',
       '            <div class="sm:col-span-8 grid grid-cols-3 gap-3">',
       '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
       '                <span class="text-label-sm text-on-surface-variant">SURAT MASUK</span>',
-      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">1,284</span>',
-      '                <span class="text-label-sm text-tertiary mt-1">+12 hari ini</span>',
+      '                <span id="lp-stat-masuk" class="text-headline-md text-on-surface font-bold tabular-nums mt-1">-</span>',
+      '                <span class="text-label-sm text-tertiary mt-1">Tercatat</span>',
       '              </div>',
       '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
       '                <span class="text-label-sm text-on-surface-variant">SURAT KELUAR</span>',
-      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">942</span>',
-      '                <span class="text-label-sm text-primary mt-1">Nomor Otomatis</span>',
+      '                <span id="lp-stat-keluar" class="text-headline-md text-on-surface font-bold tabular-nums mt-1">-</span>',
+      '                <span class="text-label-sm text-primary mt-1">Terbit</span>',
       '              </div>',
       '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
-      '                <span class="text-label-sm text-on-surface-variant">TERVERIFIKASI</span>',
-      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">100%</span>',
-      '                <span class="text-label-sm text-tertiary mt-1">QR Valid</span>',
+      '                <span class="text-label-sm text-on-surface-variant">KONTRAK</span>',
+      '                <span id="lp-stat-kontrak" class="text-headline-md text-on-surface font-bold tabular-nums mt-1">-</span>',
+      '                <span class="text-label-sm text-tertiary mt-1">PO / SPK / KTR</span>',
       '              </div>',
       '            </div>',
       '            <a href="?v=K8M2P9X4RT" class="sm:col-span-4 rounded-lg bg-surface-container-low border border-outline-variant hover:border-primary p-3 flex flex-col items-center justify-center text-center transition-all group">',
@@ -142,13 +160,13 @@
       '  <section id="sec-keunggulan" class="py-16 max-w-7xl mx-auto px-6 w-full">',
       '    <div class="text-center mb-12">',
       '      <p class="text-label-sm text-primary uppercase tracking-widest mb-2">KEUNGGULAN UTAMA</p>',
-      '      <h2 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dirancang untuk Kecepatan &amp; Kepatuhan Administrasi</h2>',
+      '      <h2 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dirancang untuk Kecepatan & Kepatuhan Administrasi</h2>',
       '    </div>',
       '    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">',
       landingFeatureCard('bolt', 'OTOMATIS', 'text-primary bg-primary-container/15 border-primary/30', 'Penomoran Surat Instan', 'Nomor surat keluar global dan kode klasifikasi dibuat atomik bebas duplikasi untuk 19 jenis dokumen.'),
       landingFeatureCard('fact_check', 'STANDAR', 'text-secondary bg-secondary-container/20 border-secondary/30', 'Format Resmi Terstruktur', 'Template surat dinas Doc Engine, kontrak, dan berita acara siap cetak A4 maupun resi thermal 58/80mm.'),
       landingFeatureCard('qr_code_2', 'PUBLIK', 'text-tertiary bg-tertiary-container/15 border-tertiary/30', 'Verifikasi QR Publik', 'Mitra dan klien dapat memindai QR Code pada dokumen tanpa login untuk memastikan keaslian surat.'),
-      landingFeatureCard('shield', 'KEAMANAN', 'text-primary bg-primary-container/15 border-primary/30', 'Arsip Terkendali Lokal', 'Data tersimpan aman di Google Sheets &amp; Drive milik Anda dengan audit trail lengkap dan RBAC 3 peran.') ,
+      landingFeatureCard('shield', 'KEAMANAN', 'text-primary bg-primary-container/15 border-primary/30', 'Arsip Terkendali Lokal', 'Data tersimpan aman di Google Sheets & Drive milik Anda dengan audit trail lengkap dan RBAC 3 peran.') ,
       '    </div>',
       '  </section>',
 
@@ -206,6 +224,60 @@
         if (code) window.location.hash = '#/verifikasi?v=' + encodeURIComponent(code);
       };
     }
+
+    // Muat statistik live & nomor surat keluar terakhir untuk Landing Page
+    loadLandingPublicStats();
+  }
+
+  async function loadLandingPublicStats() {
+    const applyStats = function (d) {
+      if (!d) return;
+      const elNomor = document.getElementById('lp-last-nomor');
+      const elJenis = document.getElementById('lp-last-jenis');
+      const elTgl   = document.getElementById('lp-last-tanggal');
+      const btnCopy = document.getElementById('lp-copy-last');
+
+      if (elNomor) elNomor.textContent = d.lastNomorSurat || '-';
+      if (elJenis) elJenis.textContent = 'JENIS: ' + (d.lastKodeJenis || '-');
+      if (elTgl)   elTgl.textContent   = d.lastTanggal && d.lastTanggal !== '-' ? ('Terbit terakhir: ' + AppUI.fmtDate(d.lastTanggal)) : 'Nomor surat otomatis siap digunakan';
+
+      if (btnCopy && d.lastNomorSurat && d.lastNomorSurat !== 'Belum ada surat terbit') {
+        btnCopy.classList.remove('hidden');
+        btnCopy.onclick = async function () {
+          await navigator.clipboard.writeText(d.lastNomorSurat);
+          AppUI.toast('Nomor surat terakhir disalin!', 'success');
+        };
+      }
+
+      const elMasuk   = document.getElementById('lp-stat-masuk');
+      const elKeluar  = document.getElementById('lp-stat-keluar');
+      const elKontrak = document.getElementById('lp-stat-kontrak');
+      if (elMasuk)   elMasuk.textContent   = Number(d.totalSuratMasuk || 0).toLocaleString('id-ID');
+      if (elKeluar)  elKeluar.textContent  = Number(d.totalSuratKeluar || 0).toLocaleString('id-ID');
+      if (elKontrak) elKontrak.textContent = Number(d.totalKontrak || 0).toLocaleString('id-ID');
+    };
+
+    try {
+      const res = await API.call('getPublicStats', {});
+      if (res && res.success && res.data) {
+        applyStats(res.data);
+        return;
+      }
+    } catch (e) { /* fallback ke simulasi lokal jika belum tersedia */ }
+
+    // Fallback apabila mode simulasi lokal digunakan
+    const sk = API.getCached('surat_keluar_list', 3600000) || [];
+    const sm = API.getCached('surat_masuk_list', 3600000) || [];
+    const kt = API.getCached('kontrak_list', 3600000) || [];
+    const last = sk.length ? sk[sk.length - 1] : null;
+    applyStats({
+      lastNomorSurat: last ? last.nomorSurat : '001/SK/UMKM/XII/2026',
+      lastKodeJenis: last ? last.kodeJenis : 'SK',
+      lastTanggal: last ? last.tanggalSurat : new Date().toISOString().slice(0, 10),
+      totalSuratKeluar: sk.length,
+      totalSuratMasuk: sm.length,
+      totalKontrak: kt.length
+    });
   }
 
   function landingFeatureCard(icon, badge, badgeCls, title, desc) {
@@ -358,7 +430,7 @@
       simMode ? [
         '<div class="mt-4 w-full p-4 rounded-xl bg-surface-container-low border border-primary/30 text-body-sm">',
         '  <div class="flex items-center gap-2 text-primary font-semibold mb-2"><span class="material-symbols-outlined text-[18px]">science</span> Mode Simulasi Lokal (GAS_URL belum diisi)</div>',
-        '  <p class="text-on-surface-variant text-xs mb-3">Pilih peran cepat untuk menguji antarmuka &amp; RBAC secara lokal (isi sandi bebas min. 4 karakter):</p>',
+        '  <p class="text-on-surface-variant text-xs mb-3">Pilih peran cepat untuk menguji antarmuka & RBAC secara lokal (isi sandi bebas min. 4 karakter):</p>',
         '  <div class="grid grid-cols-3 gap-2">',
         '    <button type="button" data-sim-user="superadmin" class="sim-fill-btn py-1.5 px-2 rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-xs font-medium text-on-surface cursor-pointer">Super Admin</button>',
         '    <button type="button" data-sim-user="admin" class="sim-fill-btn py-1.5 px-2 rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-xs font-medium text-on-surface cursor-pointer">Admin</button>',
@@ -479,7 +551,7 @@
       kpiCard('Surat Masuk', kpi.suratMasukTotal || 0, '+' + (kpi.suratMasukBulanIni || 0) + ' bln ini', 'Bulan berjalan tercatat', 'inbox', 'border-l-primary', 'text-primary'),
       kpiCard('Surat Keluar', kpi.suratKeluarTotal || 0, '+' + (kpi.suratKeluarBulanIni || 0) + ' terbit', 'Penomoran global atomik', 'outbox', 'border-l-secondary', 'text-secondary'),
       kpiCard('Kontrak Aktif', kpi.kontrakAktif || 0, (kpi.kontrakAkanBerakhir || 0) + ' H-30', (kpi.kontrakAkanBerakhir || 0) + ' kontrak mendekati jatuh tempo', 'description', 'border-l-tertiary', 'text-tertiary'),
-      kpiCard('Arsip Penting', kpi.arsipAktif || 0, 'QR Valid', 'Dokumen legal &amp; sertifikasi aktif', 'archive', 'border-l-error', 'text-error'),
+      kpiCard('Arsip Penting', kpi.arsipAktif || 0, 'QR Valid', 'Dokumen legal & sertifikasi aktif', 'archive', 'border-l-error', 'text-error'),
       '  </div>',
 
       // CHARTS ROW
@@ -525,7 +597,7 @@
       '    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">',
       '      <div>',
       '        <h2 class="text-title-md text-on-surface font-semibold">Aktivitas Terbaru</h2>',
-      '        <p class="text-body-sm text-on-surface-variant">Log audit real-time pengelolaan surat &amp; arsip</p>',
+      '        <p class="text-body-sm text-on-surface-variant">Log audit real-time pengelolaan surat & arsip</p>',
       '      </div>',
       Auth.isAdmin() ? '<a href="#/pengaturan/log" class="text-label-lg text-primary hover:underline">Lihat Semua →</a>' : '',
       '    </div>',

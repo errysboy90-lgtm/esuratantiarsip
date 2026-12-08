@@ -548,6 +548,24 @@
       });
     }
 
+    if (action === 'getPublicStats') {
+      const terbitList = db.suratKeluar.filter(function (s) {
+        return String(s.status || '').toUpperCase() === 'TERBIT' && s.nomorSurat;
+      });
+      const terakhir = terbitList.length ? terbitList[0] : null;
+      return wrap({
+        success: true,
+        data: {
+          lastNomorSurat: terakhir ? String(terakhir.nomorSurat) : 'Belum ada surat terbit',
+          lastKodeJenis: terakhir ? String(terakhir.kodeJenis || '-') : '-',
+          lastTanggal: terakhir ? String(terakhir.tanggalSurat || '-') : '-',
+          totalSuratKeluar: terbitList.length,
+          totalSuratMasuk: db.suratMasuk.length,
+          totalKontrak: db.kontrak.length
+        }
+      });
+    }
+
     if (action === 'verifikasiDokumen' || action === 'verifikasi') {
       const code = String(data.kode || data.v || '').trim().toUpperCase();
       const sk = db.suratKeluar.find(function (s) { return s.kodeVerifikasi === code; });
