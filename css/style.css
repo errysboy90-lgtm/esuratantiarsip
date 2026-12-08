@@ -1,0 +1,195 @@
+/* ============================================================================
+   style.css — Design Tokens & Custom Components (e-SURAT UMKM v2.0)
+   Mengikuti persis referensi Stitch (Luminous Dark Mode + Light Mode support)
+   ============================================================================ */
+
+:root {
+  --brand-primary: #06b6d4;
+  --brand-accent: #0d9488;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.icon-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Glow Cards & Elevation */
+.glow-card {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glow-card:hover {
+  border-color: rgba(76, 215, 246, 0.45);
+  box-shadow: 0 0 24px rgba(6, 182, 212, 0.16);
+}
+
+.kpi-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(76, 215, 246, 0.14);
+}
+
+.ambient-cyan-glow {
+  background-image: radial-gradient(circle at 50% 0%, rgba(76, 215, 246, 0.12) 0%, rgba(11, 19, 38, 0) 60%);
+}
+
+.glass-modal {
+  background: rgba(19, 27, 46, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* Light Mode Override (ketika class "dark" dilepas dari <html>) */
+html:not(.dark) body {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .bg-background,
+html:not(.dark) .bg-surface {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) .bg-surface-container-low,
+html:not(.dark) .bg-surface-container-lowest {
+  background-color: #ffffff !important;
+}
+
+html:not(.dark) .bg-surface-container,
+html:not(.dark) .bg-surface-container-high {
+  background-color: #ffffff !important;
+}
+
+html:not(.dark) .text-on-surface,
+html:not(.dark) .text-on-background {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .text-on-surface-variant {
+  color: #475569 !important;
+}
+
+html:not(.dark) .border-outline-variant {
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .glass-modal {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 14, 32, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3d494c;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4cd7f6;
+}
+
+/* Skeleton Shimmer */
+.skeleton {
+  background: linear-gradient(90deg, rgba(34, 42, 61, 0.6) 25%, rgba(45, 52, 73, 0.9) 50%, rgba(34, 42, 61, 0.6) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Thermal Receipt Preview Paper */
+.thermal-paper {
+  background: #ffffff;
+  color: #111827;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 14px 12px;
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.thermal-paper.w-58 {
+  width: 260px;
+}
+
+.thermal-paper.w-80 {
+  width: 340px;
+}
+
+.thermal-line-center { text-align: center; }
+.thermal-line-right { text-align: right; }
+.thermal-line-bold { font-weight: 700; }
+.thermal-line-2x { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.thermal-line-box {
+  background: #111827;
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 6px;
+  margin: 4px 0;
+}
+.thermal-line-lr {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Print Rules (A4 Dokumen Resmi vs Thermal 58/80mm) */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body.printing-thermal #app {
+    display: none !important;
+  }
+  body.printing-thermal #thermal-print-area {
+    display: block !important;
+    width: 100% !important;
+  }
+  body:not(.printing-thermal) .a4-paper {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    padding: 16mm 18mm !important;
+    border-radius: 0 !important;
+  }
+}

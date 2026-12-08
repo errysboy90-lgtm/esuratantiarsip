@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html class="dark" lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-SURAT UMKM v2.0 — Sistem Manajemen Persuratan &amp; Arsip Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-secondary-container": "#e6ecff",
+            "background": "#0b1326",
+            "on-primary": "#003640",
+            "on-error-container": "#ffdad6",
+            "on-secondary-fixed": "#001a42",
+            "error-container": "#93000a",
+            "primary-fixed-dim": "#4cd7f6",
+            "secondary-fixed-dim": "#adc6ff",
+            "surface-tint": "#4cd7f6",
+            "on-primary-fixed": "#001f26",
+            "secondary": "#adc6ff",
+            "secondary-fixed": "#d8e2ff",
+            "tertiary-fixed": "#6ffbbe",
+            "on-primary-container": "#00424f",
+            "on-tertiary-fixed-variant": "#005236",
+            "secondary-container": "#0566d9",
+            "surface-container-low": "#131b2e",
+            "outline-variant": "#3d494c",
+            "primary-container": "#06b6d4",
+            "tertiary": "#4edea3",
+            "on-primary-fixed-variant": "#004e5c",
+            "tertiary-container": "#1bbd85",
+            "on-tertiary-container": "#00452e",
+            "inverse-surface": "#dae2fd",
+            "on-secondary-fixed-variant": "#004395",
+            "surface": "#0b1326",
+            "primary": "#4cd7f6",
+            "on-secondary": "#002e6a",
+            "outline": "#869397",
+            "on-surface": "#dae2fd",
+            "primary-fixed": "#acedff",
+            "on-tertiary-fixed": "#002113",
+            "tertiary-fixed-dim": "#4edea3",
+            "surface-variant": "#2d3449",
+            "surface-bright": "#31394d",
+            "inverse-on-surface": "#283044",
+            "surface-container-highest": "#2d3449",
+            "error": "#ffb4ab",
+            "surface-container-lowest": "#060e20",
+            "surface-container-high": "#222a3d",
+            "on-background": "#dae2fd",
+            "surface-dim": "#0b1326",
+            "on-surface-variant": "#bcc9cd",
+            "surface-container": "#171f33",
+            "on-tertiary": "#003824",
+            "on-error": "#690005",
+            "inverse-primary": "#00687a"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.25rem"
+          },
+          fontFamily: {
+            "sans": ["Inter", "system-ui", "sans-serif"],
+            "mono-doc": ["Courier New", "monospace"],
+            "headline-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "title-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          fontSize: {
+            "mono-doc": ["13px", { lineHeight: "18px", letterSpacing: "0.02em", fontWeight: "600" }],
+            "headline-sm": ["18px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }],
+            "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "headline-md": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
+            "label-sm": ["11px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
+            "label-lg": ["14px", { lineHeight: "20px", fontWeight: "500" }],
+            "body-lg": ["15px", { lineHeight: "24px", fontWeight: "400" }],
+            "headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "500" }],
+            "title-md": ["16px", { lineHeight: "24px", fontWeight: "600" }],
+            "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/doc-engine.js"></script>
+  <script defer src="js/printer.js"></script>
+  <script defer src="js/pages-public.js"></script>
+  <script defer src="js/pages-ops.js"></script>
+  <script defer src="js/pages-admin.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body class="bg-background text-on-background font-sans text-body-md antialiased selection:bg-primary-container selection:text-on-primary min-h-screen">
+  <!-- Root SPA Container -->
+  <div id="app" class="min-h-screen">
+    <div class="min-h-screen flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-primary-container/20 border border-primary/40 flex items-center justify-center animate-pulse">
+          <span class="material-symbols-outlined text-primary">description</span>
+        </div>
+        <span class="text-label-md text-on-surface-variant">Memuat e-SURAT UMKM v2.0...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Global Modal Root -->
+  <div id="modal-root" class="no-print"></div>
+
+  <!-- Thermal Print Hidden Container (for Dialog Cetak 58/80mm) -->
+  <div id="thermal-print-area" class="hidden"></div>
+</body>
+</html>

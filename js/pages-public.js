@@ -1,0 +1,645 @@
+// ============================================================================
+// pages-public.js — Public Landing Page, Verifikasi QR, Login, & Dashboard
+// Desain visual mengikuti persis Stitch DESAIN UI UX (Luminous Dark Mode).
+// ============================================================================
+
+(function () {
+  let _trendChart = null;
+
+  // --------------------------------------------------------------------------
+  // W-01: PUBLIC LANDING PAGE (public_landing_page_e_surat_umkm_v2.0)
+  // --------------------------------------------------------------------------
+  function renderLanding(root) {
+    const appInfo = API.getCached('app_info', 3600000) || {
+      appName: 'e-SURAT',
+      appTagline: 'SISTEM PERSURATAN UMKM'
+    };
+    const sampleQrUrl = window.location.origin + window.location.pathname + '?v=K8M2P9X4RT';
+    const qrSvg = window.DocEngine ? DocEngine.renderQrSvg(sampleQrUrl, 84) : '';
+
+    root.innerHTML = [
+      '<div class="min-h-screen flex flex-col bg-background text-on-background">',
+      '  <header class="sticky top-0 z-50 h-16 w-full bg-surface-container-low/85 backdrop-blur-md border-b border-outline-variant/50">',
+      '    <div class="max-w-7xl mx-auto h-full px-6 flex items-center justify-between">',
+      '      <a href="#/" class="flex items-center gap-3 group">',
+      '        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-sm">',
+      '          <span class="material-symbols-outlined icon-fill text-on-primary">description</span>',
+      '        </div>',
+      '        <div class="flex flex-col">',
+      '          <span class="text-headline-sm text-on-surface font-bold tracking-tight leading-none">e-SURAT</span>',
+      '          <span class="text-label-sm text-primary tracking-wider mt-0.5 uppercase">SISTEM PERSURATAN UMKM</span>',
+      '        </div>',
+      '      </a>',
+      '      <nav class="hidden md:flex items-center gap-8">',
+      '        <a href="#sec-keunggulan" class="landing-anchor text-label-lg text-on-surface-variant hover:text-primary transition-colors">Fitur</a>',
+      '        <a href="#sec-modul" class="landing-anchor text-label-lg text-on-surface-variant hover:text-primary transition-colors">Modul</a>',
+      '        <a href="#sec-keunggulan" class="landing-anchor text-label-lg text-on-surface-variant hover:text-primary transition-colors">Keunggulan</a>',
+      '        <a href="#sec-panduan" class="landing-anchor text-label-lg text-on-surface-variant hover:text-primary transition-colors">Panduan</a>',
+      '      </nav>',
+      '      <div class="flex items-center gap-2.5">',
+      '        <button onclick="AppUI.toggleTheme()" aria-label="Ganti Tema" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors cursor-pointer">',
+      '          <span class="material-symbols-outlined text-[20px]">dark_mode</span>',
+      '        </button>',
+      '        <a href="#/login" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary text-label-lg font-semibold hover:bg-primary transition-all active:scale-95 shadow-sm">',
+      '          <span>Masuk Sistem</span>',
+      '          <span class="material-symbols-outlined text-base">arrow_forward</span>',
+      '        </a>',
+      '      </div>',
+      '    </div>',
+      '  </header>',
+
+      // HERO SECTION
+      '  <section class="relative overflow-hidden bg-gradient-to-b from-background via-surface-container-low to-surface-container py-14 md:py-20">',
+      '    <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary-container/10 blur-3xl"></div>',
+      '    <div class="pointer-events-none absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-secondary-container/10 blur-3xl"></div>',
+      '    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">',
+      '      <div class="lg:col-span-6 flex flex-col items-start">',
+      '        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-container/15 border border-primary/30 mb-6">',
+      '          <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>',
+      '          <span class="text-label-sm text-primary uppercase">ARSIP TERKENDALI • TANPA SERVER BERBAYAR</span>',
+      '        </div>',
+      '        <h1 class="text-3xl sm:text-4xl lg:text-[42px] leading-tight text-on-surface font-extrabold tracking-tight mb-5">',
+      '          Satu Pusat Kendali <br class="hidden sm:block" />',
+      '          <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Surat &amp; Arsip Fisik</span>',
+      '        </h1>',
+      '        <p class="text-body-lg text-on-surface-variant mb-8 max-w-xl">',
+      '          Kelola surat masuk, surat keluar, kontrak kerja sama, hingga berita acara dalam satu sistem digital terpadu. Dilengkapi penomoran otomatis 19 jenis dokumen dan verifikasi QR Code yang sah.',
+      '        </p>',
+      '        <div class="flex flex-wrap items-center gap-4 mb-8">',
+      '          <a href="#/login" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary text-label-lg font-semibold hover:bg-primary transition-all active:scale-95 shadow-md">',
+      '            <span>Masuk ke Sistem</span>',
+      '            <span class="material-symbols-outlined text-lg">arrow_forward</span>',
+      '          </a>',
+      '          <a href="#sec-panduan" class="landing-anchor inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-surface-container border border-outline-variant text-on-surface text-label-lg hover:border-primary hover:text-primary transition-all">',
+      '            <span class="material-symbols-outlined icon-fill text-lg text-primary">play_arrow</span>',
+      '            <span>Lihat Alur Kerja</span>',
+      '          </a>',
+      '        </div>',
+      '        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">',
+      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">100% Gratis &amp; Tanpa Langganan</span></div>',
+      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">Verifikasi QR Code Instan</span></div>',
+      '          <div class="flex items-center gap-2"><span class="material-symbols-outlined icon-fill text-tertiary text-lg">check_circle</span><span class="text-label-md text-on-surface-variant">Siap Cetak A4 &amp; Thermal</span></div>',
+      '        </div>',
+      '      </div>',
+
+      // RIGHT HERO MOCKUP CARD
+      '      <div class="lg:col-span-6">',
+      '        <div class="glow-card rounded-xl bg-surface-container border border-outline-variant p-6 shadow-2xl relative">',
+      '          <div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">',
+      '            <div class="flex items-center gap-3">',
+      '              <div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center"><span class="material-symbols-outlined text-primary text-lg">dashboard</span></div>',
+      '              <div>',
+      '                <p class="text-title-md text-on-surface leading-tight">' + AppUI.esc(appInfo.appName || 'e-SURAT UMKM v2.0') + '</p>',
+      '                <p class="font-mono-doc text-xs text-on-surface-variant">LIVE ARCHIVE MONITOR</p>',
+      '              </div>',
+      '            </div>',
+      '            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary/15 border border-tertiary/30 text-label-sm text-tertiary">',
+      '              <span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>Sistem Aktif',
+      '            </span>',
+      '          </div>',
+      '          <div class="rounded-lg bg-surface-container-low border border-outline-variant p-4 mb-5">',
+      '            <div class="flex items-center justify-between mb-3">',
+      '              <span class="text-label-md text-on-surface-variant">Aktivitas Persuratan (7 Hari Terakhir)</span>',
+      '              <span class="font-mono-doc text-primary">+24.8%</span>',
+      '            </div>',
+      '            <svg aria-label="Grafik Aktivitas Persuratan" class="w-full h-28 overflow-visible" viewBox="0 0 400 110">',
+      '              <defs><linearGradient id="chartFillLanding" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#06b6d4" stop-opacity="0.35"></stop><stop offset="100%" stop-color="#06b6d4" stop-opacity="0.0"></stop></linearGradient></defs>',
+      '              <path d="M0,85 C40,75 65,45 105,55 C145,65 170,25 215,35 C260,45 290,18 335,28 C365,34 385,15 400,12 L400,110 L0,110 Z" fill="url(#chartFillLanding)"></path>',
+      '              <path d="M0,85 C40,75 65,45 105,55 C145,65 170,25 215,35 C260,45 290,18 335,28 C365,34 385,15 400,12" fill="none" stroke="#4cd7f6" stroke-linecap="round" stroke-width="2.5"></path>',
+      '              <circle cx="215" cy="35" fill="#4cd7f6" r="4"></circle>',
+      '              <circle cx="335" cy="28" fill="#4edea3" r="4"></circle>',
+      '            </svg>',
+      '          </div>',
+      '          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">',
+      '            <div class="sm:col-span-8 grid grid-cols-3 gap-3">',
+      '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
+      '                <span class="text-label-sm text-on-surface-variant">SURAT MASUK</span>',
+      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">1,284</span>',
+      '                <span class="text-label-sm text-tertiary mt-1">+12 hari ini</span>',
+      '              </div>',
+      '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
+      '                <span class="text-label-sm text-on-surface-variant">SURAT KELUAR</span>',
+      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">942</span>',
+      '                <span class="text-label-sm text-primary mt-1">Nomor Otomatis</span>',
+      '              </div>',
+      '              <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">',
+      '                <span class="text-label-sm text-on-surface-variant">TERVERIFIKASI</span>',
+      '                <span class="text-headline-md text-on-surface font-bold tabular-nums mt-1">100%</span>',
+      '                <span class="text-label-sm text-tertiary mt-1">QR Valid</span>',
+      '              </div>',
+      '            </div>',
+      '            <a href="?v=K8M2P9X4RT" class="sm:col-span-4 rounded-lg bg-surface-container-low border border-outline-variant hover:border-primary p-3 flex flex-col items-center justify-center text-center transition-all group">',
+      '              <div class="w-20 h-20 bg-white p-1.5 rounded-lg shadow-sm flex items-center justify-center overflow-hidden" title="Klik untuk cek verifikasi sampel K8M2P9X4RT">' + qrSvg + '</div>',
+      '              <span class="text-label-sm text-on-surface-variant group-hover:text-primary mt-2">Scan untuk verifikasi</span>',
+      '            </a>',
+      '          </div>',
+      '        </div>',
+      '      </div>',
+      '    </div>',
+      '  </section>',
+
+      // KEUNGGULAN UTAMA
+      '  <section id="sec-keunggulan" class="py-16 max-w-7xl mx-auto px-6 w-full">',
+      '    <div class="text-center mb-12">',
+      '      <p class="text-label-sm text-primary uppercase tracking-widest mb-2">KEUNGGULAN UTAMA</p>',
+      '      <h2 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dirancang untuk Kecepatan &amp; Kepatuhan Administrasi</h2>',
+      '    </div>',
+      '    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">',
+      landingFeatureCard('bolt', 'OTOMATIS', 'text-primary bg-primary-container/15 border-primary/30', 'Penomoran Surat Instan', 'Nomor surat keluar global dan kode klasifikasi dibuat atomik bebas duplikasi untuk 19 jenis dokumen.'),
+      landingFeatureCard('fact_check', 'STANDAR', 'text-secondary bg-secondary-container/20 border-secondary/30', 'Format Resmi Terstruktur', 'Template surat dinas Doc Engine, kontrak, dan berita acara siap cetak A4 maupun resi thermal 58/80mm.'),
+      landingFeatureCard('qr_code_2', 'PUBLIK', 'text-tertiary bg-tertiary-container/15 border-tertiary/30', 'Verifikasi QR Publik', 'Mitra dan klien dapat memindai QR Code pada dokumen tanpa login untuk memastikan keaslian surat.'),
+      landingFeatureCard('shield', 'KEAMANAN', 'text-primary bg-primary-container/15 border-primary/30', 'Arsip Terkendali Lokal', 'Data tersimpan aman di Google Sheets &amp; Drive milik Anda dengan audit trail lengkap dan RBAC 3 peran.') ,
+      '    </div>',
+      '  </section>',
+
+      // MODUL TERINTEGRASI
+      '  <section id="sec-modul" class="py-14 bg-surface-container-low/60 border-y border-outline-variant/40">',
+      '    <div class="max-w-7xl mx-auto px-6">',
+      '      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">',
+      '        <div>',
+      '          <p class="text-label-sm text-primary uppercase tracking-widest mb-2">MODUL TERINTEGRASI</p>',
+      '          <h2 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Semua Kebutuhan Persuratan dalam Satu Ekosistem</h2>',
+      '        </div>',
+      '        <p class="text-body-md text-on-surface-variant max-w-md">Setiap modul saling terhubung untuk mempercepat disposisi, pelacakan arsip fisik, CRM mitra, dan pelaporan bulanan.</p>',
+      '      </div>',
+      '      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">',
+      landingModuleCard('inbox', 'Surat Masuk', 'Catat setiap surat diterima lengkap dengan nomor agenda otomatis, scan dokumen, dan disposisi digital.', 'DISPOSISI CEPAT & LACAK STATUS'),
+      landingModuleCard('outbox', 'Surat Keluar & Doc Engine', 'Buat surat resmi 19 jenis dengan form builder placeholder {{...}}, QR Code, cetak A4 & thermal.', 'PENOMORAN OTOMATIS & QR VALID'),
+      landingModuleCard('description', 'Kontrak & Berita Acara', 'Kelola PO, SPK, Kontrak, Addendum, BAP, dan BAST lengkap dengan pengingat kedaluwarsa H-30/H-7.', 'REMINDER MASA BERLAKU KONTRAK'),
+      landingModuleCard('archive', 'Arsip Penting & CRM', 'Brankas dokumen legal (RAHASIA/INTERNAL/PUBLIK) serta direktori kontak mitra dan histori interaksi.', 'PENCARIAN KILAT & INDEKS KONTAK'),
+      '      </div>',
+      '    </div>',
+      '  </section>',
+
+      // CEK VERIFIKASI QR PUBLIK & PANDUAN ALUR KERJA
+      '  <section id="sec-panduan" class="py-16 max-w-7xl mx-auto px-6 w-full">',
+      '    <div class="rounded-2xl bg-surface-container border border-outline-variant p-6 md:p-8 flex flex-col lg:flex-row items-center justify-between gap-6">',
+      '      <div>',
+      '        <p class="text-label-sm text-primary uppercase tracking-wider mb-1">VERIFIKASI KEASLIAN DOKUMEN</p>',
+      '        <h3 class="text-headline-sm text-on-surface font-bold mb-1">Cek Kode Verifikasi Surat Resmi</h3>',
+      '        <p class="text-body-sm text-on-surface-variant">Masukkan 10 digit kode verifikasi yang tertera di bawah QR Code surat (contoh: <button type="button" onclick="document.getElementById(\'landing-qr-input\').value=\'K8M2P9X4RT\'" class="font-mono-doc text-primary underline cursor-pointer">K8M2P9X4RT</button>).</p>',
+      '      </div>',
+      '      <form id="landing-qr-form" class="flex w-full lg:w-auto gap-2">',
+      '        <input id="landing-qr-input" type="text" placeholder="Masukkan Kode (cth: K8M2P9X4RT)" class="flex-1 lg:w-72 h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc uppercase focus:outline-none focus:border-primary" required />',
+      '        <button type="submit" class="h-11 px-5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all cursor-pointer shrink-0">Cek Kode</button>',
+      '      </form>',
+      '    </div>',
+      '  </section>',
+
+      renderSharedFooter(),
+      '</div>'
+    ].join('');
+
+    root.querySelectorAll('.landing-anchor').forEach(function (a) {
+      a.onclick = function (e) {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      };
+    });
+
+    const form = document.getElementById('landing-qr-form');
+    if (form) {
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        const code = (document.getElementById('landing-qr-input').value || '').trim().toUpperCase();
+        if (code) window.location.hash = '#/verifikasi?v=' + encodeURIComponent(code);
+      };
+    }
+  }
+
+  function landingFeatureCard(icon, badge, badgeCls, title, desc) {
+    return [
+      '<div class="glow-card rounded-xl bg-surface-container border border-outline-variant p-6 flex flex-col gap-4">',
+      '  <div class="flex items-center justify-between">',
+      '    <div class="w-10 h-10 rounded-lg bg-surface-container-high border border-outline-variant flex items-center justify-center"><span class="material-symbols-outlined text-primary">' + icon + '</span></div>',
+      '    <span class="px-2.5 py-0.5 rounded-full border text-label-sm ' + badgeCls + '">' + badge + '</span>',
+      '  </div>',
+      '  <div>',
+      '    <h3 class="text-title-md text-on-surface font-semibold mb-1.5">' + title + '</h3>',
+      '    <p class="text-body-sm text-on-surface-variant leading-relaxed">' + desc + '</p>',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }
+
+  function landingModuleCard(icon, title, desc, footerTag) {
+    return [
+      '<div class="glow-card rounded-xl bg-surface-container border border-outline-variant p-6 flex items-start gap-4">',
+      '  <div class="w-11 h-11 rounded-xl bg-primary-container/15 border border-primary/30 flex items-center justify-center shrink-0">',
+      '    <span class="material-symbols-outlined text-primary">' + icon + '</span>',
+      '  </div>',
+      '  <div class="flex flex-col gap-2">',
+      '    <h3 class="text-title-md text-on-surface font-semibold">' + title + '</h3>',
+      '    <p class="text-body-sm text-on-surface-variant">' + desc + '</p>',
+      '    <span class="font-mono-doc text-[11px] text-primary tracking-wider uppercase mt-1">' + footerTag + '</span>',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }
+
+  // --------------------------------------------------------------------------
+  // W-02: QR VERIFICATION PUBLIC PAGE (qr_verification_page_public)
+  // --------------------------------------------------------------------------
+  async function renderQrVerify(root, kode) {
+    const clean = String(kode || '').trim().toUpperCase();
+    root.innerHTML = [
+      '<div class="min-h-screen flex flex-col bg-gradient-to-b from-background via-surface-container-low to-background text-on-surface">',
+      '  <header class="w-full max-w-7xl mx-auto px-6 pt-6 flex items-center justify-between">',
+      '    <a href="#/" class="inline-flex items-center gap-2 text-primary text-label-lg hover:text-primary-fixed transition-colors">← Kembali ke Beranda</a>',
+      '    <a href="#/login" class="text-label-md text-on-surface-variant hover:text-primary">Masuk Admin</a>',
+      '  </header>',
+      '  <main id="qr-verify-main" class="flex-1 flex flex-col items-center justify-center px-4 py-10">',
+      '    <div class="w-full max-w-[600px] bg-surface-container-low/90 border border-outline-variant rounded-xl p-8 text-center">',
+      '      <div class="w-12 h-12 mx-auto rounded-full bg-primary/15 flex items-center justify-center animate-pulse mb-4"><span class="material-symbols-outlined text-primary">verified_user</span></div>',
+      '      <p class="text-body-md text-on-surface-variant">Memverifikasi keaslian dokumen <span class="font-mono-doc text-primary">' + AppUI.esc(clean) + '</span>...</p>',
+      '    </div>',
+      '  </main>',
+      renderSharedFooter(),
+      '</div>'
+    ].join('');
+
+    const res = await API.call('verifikasiDokumen', { kode: clean });
+    const main = document.getElementById('qr-verify-main');
+    if (!main) return;
+
+    if (!res || !res.success) {
+      main.innerHTML = [
+        '<section class="w-full max-w-[600px] bg-surface-container-low/90 border border-error/40 rounded-xl p-8 md:p-10 text-center shadow-2xl">',
+        '  <div class="w-16 h-16 mx-auto rounded-full bg-error/15 border border-error/40 flex items-center justify-center mb-4"><span class="material-symbols-outlined text-error text-4xl">gpp_bad</span></div>',
+        '  <h2 class="text-headline-md text-on-surface font-bold mb-2">Dokumen Tidak Ditemukan</h2>',
+        '  <p class="text-body-md text-on-surface-variant mb-6">' + AppUI.esc((res && res.message) || 'Kode verifikasi tidak terdaftar.') + '</p>',
+        '  <a href="#/" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary">Kembali ke Beranda</a>',
+        '</section>'
+      ].join('');
+      return;
+    }
+
+    const d = res.data;
+    const isDitarik = String(d.status).toUpperCase() === 'DITARIK';
+    const badgeHtml = isDitarik
+      ? '<div class="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-error/15 border border-error/40 text-error text-title-md font-semibold mb-6">✕ DOKUMEN DITARIK</div>'
+      : '<div class="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-tertiary/15 border border-tertiary/40 text-tertiary text-title-md font-semibold mb-6">✓ TERBIT — DOKUMEN VALID</div>';
+
+    const verifyUrl = window.location.origin + window.location.pathname + '?v=' + d.kodeVerifikasi;
+    const qrSvg = window.DocEngine ? DocEngine.renderQrSvg(verifyUrl, 130) : '';
+
+    main.innerHTML = [
+      '<section class="w-full max-w-[600px] bg-surface-container-low/90 backdrop-blur-xl border border-outline-variant rounded-xl p-8 md:p-10 shadow-2xl">',
+      '  <div class="flex flex-col items-center text-center">',
+      '    <div class="w-16 h-16 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center mb-4"><span class="material-symbols-outlined icon-fill text-primary text-4xl">verified_user</span></div>',
+      '    <h2 class="text-headline-md text-on-surface font-bold mb-3">Verifikasi Dokumen Resmi</h2>',
+      '    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary font-mono-doc text-base tracking-wider mb-5">Kode: ' + AppUI.esc(d.kodeVerifikasi) + '</div>',
+      badgeHtml,
+      '  </div>',
+      isDitarik && d.alasanTarik ? '<div class="mb-6 p-4 rounded-lg bg-error-container/30 border border-error/40 text-left text-body-sm text-error"><strong>Alasan Penarikan:</strong> ' + AppUI.esc(d.alasanTarik) + '</div>' : '',
+      '  <div class="w-full h-px bg-outline-variant/60 mb-6"></div>',
+      '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">',
+      '    <div><span class="block text-label-sm text-on-surface-variant uppercase mb-1">Nomor Dokumen</span><span class="font-mono-doc text-on-surface">' + AppUI.esc(d.nomorDokumen) + '</span></div>',
+      '    <div><span class="block text-label-sm text-on-surface-variant uppercase mb-1">Jenis Dokumen</span><span class="text-body-md text-on-surface font-medium">' + AppUI.esc(d.jenisDokumen) + '</span></div>',
+      '    <div><span class="block text-label-sm text-on-surface-variant uppercase mb-1">Tanggal Terbit</span><span class="font-mono-doc text-on-surface">' + AppUI.esc(d.tanggal) + '</span></div>',
+      '    <div><span class="block text-label-sm text-on-surface-variant uppercase mb-1">Perihal</span><span class="text-body-md text-on-surface font-medium">' + AppUI.esc(d.perihal) + '</span></div>',
+      '    <div class="sm:col-span-2 pt-3 border-t border-outline-variant/40"><span class="block text-label-sm text-on-surface-variant uppercase mb-1">Pejabat Penandatangan</span><span class="text-body-md text-on-surface font-medium">' + AppUI.esc(d.pejabatNama) + (d.pejabatJabatan ? ' — ' + AppUI.esc(d.pejabatJabatan) : '') + '</span></div>',
+      '  </div>',
+      '  <div class="pt-4 border-t border-outline-variant/60 text-center">',
+      '    <p class="text-body-sm text-outline italic">Verifikasi ini hanya memastikan keaslian nomor surat. Pastikan dokumen fisik sesuai dengan data yang ditampilkan.</p>',
+      '  </div>',
+      '</section>',
+      '<div class="mt-8 flex flex-col items-center gap-3">',
+      '  <div class="p-3 rounded-xl bg-white border border-outline-variant shadow-lg">' + qrSvg + '</div>',
+      '  <span class="text-label-md text-on-surface-variant">Scan untuk verifikasi ulang</span>',
+      '</div>'
+    ].join('');
+  }
+
+  // --------------------------------------------------------------------------
+  // W-03: LOGIN PAGE (login_page_e_surat_umkm_v2.0)
+  // --------------------------------------------------------------------------
+  function renderLogin(root) {
+    const simMode = !API.isGasConfigured();
+    root.innerHTML = [
+      '<div class="min-h-screen flex flex-col items-center justify-center p-4 bg-background ambient-cyan-glow">',
+      '  <div class="w-full max-w-[400px] flex flex-col items-center">',
+      '    <a href="#/" class="flex flex-col items-center mb-6 group">',
+      '      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary-container flex items-center justify-center mb-3 shadow-lg shadow-primary/20">',
+      '        <span class="material-symbols-outlined icon-fill text-on-primary text-2xl">description</span>',
+      '      </div>',
+      '      <h1 class="text-headline-md text-on-surface font-bold tracking-tight text-center">e-SURAT UMKM v2.0</h1>',
+      '    </a>',
+      '    <div class="w-full bg-surface-container border border-outline-variant rounded-xl p-7 sm:p-8 shadow-2xl">',
+      '      <h2 class="text-headline-sm text-on-surface font-semibold mb-5">Masuk ke Sistem</h2>',
+      '      <div id="login-error-box" class="hidden mb-4 p-3 rounded-lg bg-error-container/40 border border-error/40 text-error text-body-sm"></div>',
+      '      <form id="login-form" class="space-y-4">',
+      '        <div>',
+      '          <label for="login-username" class="block text-label-md text-on-surface-variant mb-1.5">Username</label>',
+      '          <input id="login-username" type="text" autocomplete="username" placeholder="Masukkan username Anda" required class="w-full h-11 px-4 bg-background border border-outline-variant rounded-lg text-body-md text-on-surface placeholder-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" />',
+      '        </div>',
+      '        <div>',
+      '          <label for="login-password" class="block text-label-md text-on-surface-variant mb-1.5">Password</label>',
+      '          <div class="relative">',
+      '            <input id="login-password" type="password" autocomplete="current-password" placeholder="Masukkan password Anda" required class="w-full h-11 pl-4 pr-11 bg-background border border-outline-variant rounded-lg text-body-md text-on-surface placeholder-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" />',
+      '            <button type="button" id="toggle-pass-vis" aria-label="Tampilkan Password" class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary cursor-pointer">',
+      '              <span class="material-symbols-outlined text-[20px]">visibility</span>',
+      '            </button>',
+      '          </div>',
+      '        </div>',
+      '        <div class="flex items-center justify-between text-body-sm">',
+      '          <label class="inline-flex items-center gap-2 text-on-surface-variant cursor-pointer">',
+      '            <input id="login-remember" type="checkbox" class="rounded border-outline-variant bg-background text-primary-container focus:ring-primary" />',
+      '            <span>Ingat saya</span>',
+      '          </label>',
+      '          <button type="button" id="btn-forgot-pass" class="text-primary hover:underline cursor-pointer">Lupa password?</button>',
+      '        </div>',
+      '        <button type="submit" id="btn-login-submit" class="w-full h-11 rounded-lg bg-primary-container text-on-primary font-bold tracking-wide hover:bg-primary transition-all active:scale-[0.98] cursor-pointer">MASUK</button>',
+      '      </form>',
+      '      <div class="my-5 flex items-center gap-3"><div class="flex-1 h-px bg-outline-variant/60"></div><span class="text-label-sm text-outline">atau</span><div class="flex-1 h-px bg-outline-variant/60"></div></div>',
+      '      <p class="text-center text-body-sm text-on-surface-variant">Belum punya akses? <a href="#/" class="text-primary hover:underline">Kembali ke Beranda</a></p>',
+      '    </div>',
+      simMode ? [
+        '<div class="mt-4 w-full p-4 rounded-xl bg-surface-container-low border border-primary/30 text-body-sm">',
+        '  <div class="flex items-center gap-2 text-primary font-semibold mb-2"><span class="material-symbols-outlined text-[18px]">science</span> Mode Simulasi Lokal (GAS_URL belum diisi)</div>',
+        '  <p class="text-on-surface-variant text-xs mb-3">Pilih peran cepat untuk menguji antarmuka &amp; RBAC secara lokal (isi sandi bebas min. 4 karakter):</p>',
+        '  <div class="grid grid-cols-3 gap-2">',
+        '    <button type="button" data-sim-user="superadmin" class="sim-fill-btn py-1.5 px-2 rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-xs font-medium text-on-surface cursor-pointer">Super Admin</button>',
+        '    <button type="button" data-sim-user="admin" class="sim-fill-btn py-1.5 px-2 rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-xs font-medium text-on-surface cursor-pointer">Admin</button>',
+        '    <button type="button" data-sim-user="staff" class="sim-fill-btn py-1.5 px-2 rounded-lg bg-surface-container border border-outline-variant hover:border-primary text-xs font-medium text-on-surface cursor-pointer">Staff</button>',
+        '  </div>',
+        '</div>'
+      ].join('') : '',
+      '    <p class="mt-5 text-label-md text-outline text-center">Sesi akan otomatis berakhir setelah 15 menit tidak aktif</p>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    const passInput = document.getElementById('login-password');
+    document.getElementById('toggle-pass-vis').onclick = function () {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      this.querySelector('span').textContent = isPass ? 'visibility_off' : 'visibility';
+    };
+
+    document.getElementById('btn-forgot-pass').onclick = function () {
+      AppUI.toast('Hubungi Super Admin untuk reset password, atau jalankan RESET_PASSWORD_SUPERADMIN() di Editor GAS.', 'info');
+    };
+
+    root.querySelectorAll('.sim-fill-btn').forEach(function (btn) {
+      btn.onclick = function () {
+        document.getElementById('login-username').value = btn.getAttribute('data-sim-user');
+        passInput.value = 'Preview2026!';
+        document.getElementById('login-form').dispatchEvent(new Event('submit'));
+      };
+    });
+
+    document.getElementById('login-form').onsubmit = async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login-submit');
+      const errBox = document.getElementById('login-error-box');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'MEMPROSES...';
+
+      try {
+        const res = await API.call('loginUser', {
+          username: document.getElementById('login-username').value.trim(),
+          password: passInput.value
+        });
+        if (!res || !res.success) {
+          errBox.textContent = (res && res.message) || 'Login gagal.';
+          errBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'MASUK';
+          return;
+        }
+        const remember = document.getElementById('login-remember').checked;
+        Auth.setSession(res.data.token, res.data.user, res.data.boot, remember);
+        if (window.StrukPrinter && res.data.boot?.struk) {
+          StrukPrinter.pasang({
+            templates: res.data.boot.struk.templates,
+            server: res.data.boot.struk.printer,
+            appUrl: window.location.origin
+          });
+        }
+        AppUI.toast('Selamat datang, ' + (res.data.user.nama || res.data.user.username) + '!', 'success');
+        window.location.hash = '#/dashboard';
+      } catch (err) {
+        errBox.textContent = err.message || 'Gagal menghubungi server.';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'MASUK';
+      }
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // W-05: ADMIN DASHBOARD (admin_dashboard_e_surat_umkm_v2.0)
+  // --------------------------------------------------------------------------
+  async function renderDashboard(container) {
+    const boot = API.getCached('boot', 3600000);
+    if (boot && boot.dashboard) {
+      paintDashboard(container, boot.dashboard);
+    } else {
+      container.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">' + '<div class="h-32 rounded-xl skeleton"></div>'.repeat(4) + '</div>';
+    }
+
+    API.swr('dashboard_summary', function () {
+      return API.call('getDashboardSummary', {});
+    }, function (data) {
+      if (data && document.getElementById('dash-root-marker')) {
+        paintDashboard(container, data);
+      } else if (data && !boot) {
+        paintDashboard(container, data);
+      }
+    }, 60000);
+  }
+
+  function paintDashboard(container, dash) {
+    const kpi = dash.kpi || {};
+    const dist = dash.distribusi || {};
+    const totalDist = Object.keys(dist).reduce(function (acc, k) { return acc + (dist[k] || 0); }, 0) || 1;
+    const distEntries = Object.keys(dist).map(function (k) {
+      return { kode: k, jumlah: dist[k], pct: Math.round((dist[k] / totalDist) * 100) };
+    }).sort(function (a, b) { return b.jumlah - a.jumlah; }).slice(0, 5);
+
+    const logs = dash.aktivitasTerbaru || [];
+
+    container.innerHTML = [
+      '<div id="dash-root-marker" class="space-y-6">',
+      '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
+      '    <div>',
+      '      <h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dashboard</h1>',
+      '      <p class="text-body-sm text-on-surface-variant">Ringkasan operasional persuratan dan arsip digital UMKM Anda.</p>',
+      '    </div>',
+      '    <div class="flex items-center gap-3">',
+      Auth.isAdmin() ? '<a href="#/surat-keluar?new=1" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Buat Surat</span></a>' : '<a href="#/surat-masuk?new=1" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Catat Surat Masuk</span></a>',
+      '    </div>',
+      '  </div>',
+
+      // 4 KPI CARDS (Exact Stitch left accent border style)
+      '  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">',
+      kpiCard('Surat Masuk', kpi.suratMasukTotal || 0, '+' + (kpi.suratMasukBulanIni || 0) + ' bln ini', 'Bulan berjalan tercatat', 'inbox', 'border-l-primary', 'text-primary'),
+      kpiCard('Surat Keluar', kpi.suratKeluarTotal || 0, '+' + (kpi.suratKeluarBulanIni || 0) + ' terbit', 'Penomoran global atomik', 'outbox', 'border-l-secondary', 'text-secondary'),
+      kpiCard('Kontrak Aktif', kpi.kontrakAktif || 0, (kpi.kontrakAkanBerakhir || 0) + ' H-30', (kpi.kontrakAkanBerakhir || 0) + ' kontrak mendekati jatuh tempo', 'description', 'border-l-tertiary', 'text-tertiary'),
+      kpiCard('Arsip Penting', kpi.arsipAktif || 0, 'QR Valid', 'Dokumen legal &amp; sertifikasi aktif', 'archive', 'border-l-error', 'text-error'),
+      '  </div>',
+
+      // CHARTS ROW
+      '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">',
+      '    <div class="lg:col-span-8 rounded-xl bg-surface-container border border-outline-variant p-6">',
+      '      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">',
+      '        <div>',
+      '          <h2 class="text-title-md text-on-surface font-semibold">Tren Surat Masuk vs Keluar</h2>',
+      '          <p class="text-body-sm text-on-surface-variant">Perbandingan volume dokumen 9 bulan terakhir</p>',
+      '        </div>',
+      '        <div class="flex items-center gap-4 text-label-md">',
+      '          <span class="inline-flex items-center gap-1.5 text-on-surface-variant"><span class="w-2.5 h-2.5 rounded-full bg-primary"></span>Surat Masuk</span>',
+      '          <span class="inline-flex items-center gap-1.5 text-on-surface-variant"><span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>Surat Keluar</span>',
+      '        </div>',
+      '      </div>',
+      '      <div class="h-64"><canvas id="chart-tren-surat"></canvas></div>',
+      '    </div>',
+      '    <div class="lg:col-span-4 rounded-xl bg-surface-container border border-outline-variant p-6 flex flex-col justify-between">',
+      '      <div>',
+      '        <h2 class="text-title-md text-on-surface font-semibold">Distribusi Jenis Surat</h2>',
+      '        <p class="text-body-sm text-on-surface-variant mb-5">Proporsi kategori dokumen keluar</p>',
+      '        <div class="space-y-4">' + (distEntries.length ? distEntries.map(function (it, idx) {
+        const barColors = ['bg-primary', 'bg-secondary', 'bg-tertiary', 'bg-amber-400', 'bg-error'];
+        return [
+          '<div>',
+          '  <div class="flex items-center justify-between text-body-sm mb-1.5">',
+          '    <span class="text-on-surface font-medium">' + AppUI.esc(it.kode) + '</span>',
+          '    <span class="font-mono-doc text-primary tabular-nums">' + it.pct + '% (' + it.jumlah + ')</span>',
+          '  </div>',
+          '  <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">',
+          '    <div class="h-full rounded-full ' + barColors[idx % barColors.length] + '" style="width:' + it.pct + '%"></div>',
+          '  </div>',
+          '</div>'
+        ].join('');
+      }).join('') : '<p class="text-body-sm text-on-surface-variant">Belum ada data surat keluar.</p>') + '</div>',
+      '      </div>',
+      '      <a href="#/laporan" class="mt-6 inline-flex items-center gap-1.5 text-label-md text-primary hover:underline">Buka Laporan Lengkap →</a>',
+      '    </div>',
+      '  </div>',
+
+      // RECENT ACTIVITY TABLE
+      '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+      '    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">',
+      '      <div>',
+      '        <h2 class="text-title-md text-on-surface font-semibold">Aktivitas Terbaru</h2>',
+      '        <p class="text-body-sm text-on-surface-variant">Log audit real-time pengelolaan surat &amp; arsip</p>',
+      '      </div>',
+      Auth.isAdmin() ? '<a href="#/pengaturan/log" class="text-label-lg text-primary hover:underline">Lihat Semua →</a>' : '',
+      '    </div>',
+      '    <div class="overflow-x-auto">',
+      '      <table class="w-full text-left border-collapse">',
+      '        <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant">',
+      '          <th class="py-3 px-6">Waktu</th><th class="py-3 px-4">Pengguna</th><th class="py-3 px-4">Aksi</th><th class="py-3 px-4">Modul</th><th class="py-3 px-6">Detail</th>',
+      '        </tr></thead>',
+      '        <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (logs.length ? logs.map(function (l) {
+        return [
+          '<tr class="hover:bg-primary/5 transition-colors">',
+          '  <td class="py-3.5 px-6 font-mono-doc text-on-surface-variant whitespace-nowrap">' + AppUI.fmtDateTime(l.waktu) + '</td>',
+          '  <td class="py-3.5 px-4 text-on-surface font-medium">' + AppUI.esc(l.username) + '</td>',
+          '  <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary text-label-sm">' + AppUI.esc(l.aksi) + '</span></td>',
+          '  <td class="py-3.5 px-4 text-on-surface-variant">' + AppUI.esc(l.modul) + '</td>',
+          '  <td class="py-3.5 px-6 text-on-surface-variant max-w-md truncate">' + AppUI.esc(l.detail) + '</td>',
+          '</tr>'
+        ].join('');
+      }).join('') : '<tr><td colspan="5" class="py-8 text-center text-on-surface-variant">Tidak ada aktivitas terbaru untuk peran Anda.</td></tr>') + '</tbody>',
+      '      </table>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    renderTrendChart(dash.tren);
+  }
+
+  function kpiCard(title, value, badge, sub, icon, borderAccent, iconColor) {
+    return [
+      '<div class="kpi-card rounded-xl bg-surface-container border border-outline-variant border-l-4 ' + borderAccent + ' p-5 flex flex-col justify-between">',
+      '  <div class="flex items-center justify-between mb-3">',
+      '    <span class="text-label-lg text-on-surface-variant">' + title + '</span>',
+      '    <div class="w-9 h-9 rounded-lg bg-surface-container-high border border-outline-variant flex items-center justify-center"><span class="material-symbols-outlined ' + iconColor + ' text-[20px]">' + icon + '</span></div>',
+      '  </div>',
+      '  <div class="flex items-baseline gap-2.5">',
+      '    <span class="text-3xl font-bold text-on-surface tabular-nums">' + value + '</span>',
+      '    <span class="px-2 py-0.5 rounded-full bg-tertiary/15 border border-tertiary/30 text-tertiary text-label-sm">' + badge + '</span>',
+      '  </div>',
+      '  <p class="text-body-sm text-on-surface-variant mt-2">' + sub + '</p>',
+      '</div>'
+    ].join('');
+  }
+
+  function renderTrendChart(tren) {
+    const canvas = document.getElementById('chart-tren-surat');
+    if (!canvas || typeof window.Chart !== 'function' || !tren) return;
+    if (_trendChart) { _trendChart.destroy(); _trendChart = null; }
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 240);
+    grad.addColorStop(0, 'rgba(6, 182, 212, 0.28)');
+    grad.addColorStop(1, 'rgba(6, 182, 212, 0.0)');
+
+    _trendChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: tren.labels || [],
+        datasets: [
+          {
+            label: 'Surat Masuk',
+            data: tren.masuk || [],
+            borderColor: '#4cd7f6',
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#4cd7f6'
+          },
+          {
+            label: 'Surat Keluar',
+            data: tren.keluar || [],
+            borderColor: '#adc6ff',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: '#adc6ff'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(61, 73, 76, 0.25)' }, ticks: { color: '#869397', font: { size: 11 } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(61, 73, 76, 0.25)' }, ticks: { color: '#869397', font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  function renderSharedFooter() {
+    return [
+      '<footer class="w-full border-t border-outline-variant bg-surface-container-lowest mt-auto">',
+      '  <div class="flex flex-col md:flex-row justify-between items-center w-full max-w-7xl mx-auto px-6 py-5 gap-3">',
+      '    <p class="text-body-sm text-on-surface-variant">© 2026 e-SURAT UMKM v2.0. All rights reserved.</p>',
+      '    <nav class="flex flex-wrap items-center justify-center gap-6 text-label-md text-on-surface-variant">',
+      '      <a href="?v=K8M2P9X4RT" class="hover:text-primary transition-colors">Verifikasi QR Code</a>',
+      '      <a href="#/login" class="hover:text-primary transition-colors">Portal Admin</a>',
+      '      <a href="#sec-panduan" class="hover:text-primary transition-colors">Bantuan</a>',
+      '    </nav>',
+      '  </div>',
+      '</footer>'
+    ].join('');
+  }
+
+  window.PagesPublic = {
+    renderLanding: renderLanding,
+    renderQrVerify: renderQrVerify,
+    renderLogin: renderLogin,
+    renderDashboard: renderDashboard,
+    renderSharedFooter: renderSharedFooter
+  };
+})();
