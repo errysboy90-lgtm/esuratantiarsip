@@ -337,8 +337,11 @@
     window.addEventListener('esurat:auth-expired', function () {
       Auth.clearSession();
       _currentShellRendered = false;
-      window.location.hash = '#/login';
-      AppUI.toast('Sesi berakhir. Silakan masuk kembali.', 'warning');
+      const cur = (window.location.hash || '#/').replace(/^#\/?/, '').split('?')[0];
+      if (cur !== '' && cur !== 'beranda' && cur !== 'verifikasi' && cur !== 'login') {
+        window.location.hash = '#/login';
+        AppUI.toast('Sesi berakhir. Silakan masuk kembali.', 'warning');
+      }
     });
 
     window.addEventListener('hashchange', route);

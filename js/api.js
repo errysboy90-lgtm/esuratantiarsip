@@ -82,15 +82,16 @@
   }
 
   // Eksekusi HTTP POST ke GAS (atau Simulator Lokal bila GAS_URL kosong)
-  async function rawRequest(action, data, opts) {
+ async function rawRequest(action, data, opts) {
     if (!isGasConfigured()) {
       return simulateBackend(action, data || {}, getToken());
     }
 
+    const isPublicAction = /^(ping|getAppInfo|getPublicStats|verifikasiDokumen|verifikasi|loginUser)$/i.test(action);
     const url = window.APP_CONFIG.GAS_URL.trim();
     const payload = {
       action: action,
-      token: getToken(),
+      token: isPublicAction ? '' : getToken(),
       reqId: makeReqId(),
       data: data || {}
     };
@@ -102,7 +103,7 @@
     });
 
     const json = await res.json();
-    if (json && json.refreshedToken) {
+    if (json && json.refreshedToken && !isPublicAction) {
       saveToken(json.refreshedToken, !!localStorage.getItem('esurat_token'));
     }
     if (json && json.nq && !opts?.skipDrain) {
@@ -110,7 +111,7 @@
         rawRequest('drainNotif', {}, { skipDrain: true }).catch(function () {});
       }, 150);
     }
-    if (json && !json.success && /AUTH_EXPIRED/i.test(json.message || '')) {
+    if (!isPublicAction && json && !json.success && /AUTH_EXPIRED/i.test(json.message || '')) {
       clearToken();
       window.dispatchEvent(new CustomEvent('esurat:auth-expired'));
     }
