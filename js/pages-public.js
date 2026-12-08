@@ -135,18 +135,13 @@
       '            </span>',
       '          </div>',
 
-      // NOMOR SURAT KELUAR TERAKHIR (LIVE)
+      // NOMOR SURAT KELUAR TERAKHIR (LIVE - TANPA TOMBOL SALIN)
       '          <div class="rounded-lg bg-surface-container-low border border-primary/35 p-4 mb-5">',
       '            <div class="flex items-center justify-between gap-2 mb-1.5">',
       '              <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Nomor Surat Keluar Terakhir</span>',
       '              <span id="lp-last-jenis" class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono-doc text-[11px]">LIVE</span>',
       '            </div>',
-      '            <div class="flex items-center justify-between gap-2">',
-      '              <code id="lp-last-nomor" class="font-mono-doc text-base sm:text-lg text-primary font-bold tracking-wide truncate">Memuat nomor terbaru...</code>',
-      '              <button id="lp-copy-last" type="button" title="Salin Nomor Surat Terakhir" class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface border border-outline-variant text-xs font-medium transition-colors cursor-pointer">',
-      '                <span class="material-symbols-outlined text-[15px]">content_copy</span><span>Salin</span>',
-      '              </button>',
-      '            </div>',
+      '            <code id="lp-last-nomor" class="block font-mono-doc text-base sm:text-lg text-primary font-bold tracking-wide truncate">Memuat nomor terbaru...</code>',
       '            <p id="lp-last-tanggal" class="text-[11px] text-on-surface-variant mt-1">Sinkronisasi data register...</p>',
       '          </div>',
 
@@ -271,19 +266,10 @@
       const elNomor = document.getElementById('lp-last-nomor');
       const elJenis = document.getElementById('lp-last-jenis');
       const elTgl   = document.getElementById('lp-last-tanggal');
-      const btnCopy = document.getElementById('lp-copy-last');
 
       if (elNomor) elNomor.textContent = d.lastNomorSurat || '-';
       if (elJenis) elJenis.textContent = 'JENIS: ' + (d.lastKodeJenis || '-');
       if (elTgl)   elTgl.textContent   = d.lastTanggal && d.lastTanggal !== '-' ? ('Terbit terakhir: ' + AppUI.fmtDate(d.lastTanggal)) : 'Nomor surat otomatis siap digunakan';
-
-      if (btnCopy && d.lastNomorSurat && d.lastNomorSurat !== 'Belum ada surat terbit') {
-        btnCopy.classList.remove('hidden');
-        btnCopy.onclick = async function () {
-          await navigator.clipboard.writeText(d.lastNomorSurat);
-          AppUI.toast('Nomor surat terakhir disalin!', 'success');
-        };
-      }
 
       const elMasuk   = document.getElementById('lp-stat-masuk');
       const elKeluar  = document.getElementById('lp-stat-keluar');
