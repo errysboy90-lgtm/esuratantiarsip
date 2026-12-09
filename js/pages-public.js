@@ -595,6 +595,9 @@
     });
 
     const snoozedCount = Object.keys(snoozedMap).length;
+    const lihatSemuaHref = (radarItems.length && String(radarItems[0].sumber || '').toLowerCase() === 'kontrak')
+      ? '#/kontrak'
+      : '#/arsip-penting';
 
     container.innerHTML = [
       '<div id="dash-root-marker" class="space-y-6">',
@@ -695,7 +698,7 @@
       '        </div>',
       '        <div class="flex items-center gap-3">',
       Auth.isAdmin() ? '<button id="btn-kirim-email-radar" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/15 border border-primary/40 text-primary text-xs font-semibold hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"><span class="material-symbols-outlined text-[15px]">mail</span><span>Kirim Email</span></button>' : '',
-      '          <a href="#/kontrak" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
+      '          <a href="' + lihatSemuaHref + '" class="text-label-md text-on-surface-variant hover:text-primary transition-colors">Lihat Semua →</a>',
       '        </div>',
       '      </div>',
       '      <div class="overflow-x-auto">',
