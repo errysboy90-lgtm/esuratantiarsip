@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // pages-admin.js — Modul Administrasi & Sistem (Dashboard, Rekap, Doc Engine,
 // Master Penomoran, Pejabat, Pengguna, Perusahaan, Log Aktivitas, & Struk)
 // ============================================================================
@@ -183,8 +183,7 @@
           return '"' + String(v || '').replace(/"/g, '""') + '"';
         }).join(',');
       }));
-      const blob = new Blob(['﻿' + csvLines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['﻿' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
