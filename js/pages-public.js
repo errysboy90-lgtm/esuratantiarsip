@@ -596,8 +596,8 @@
 
     const snoozedCount = Object.keys(snoozedMap).length;
     const lihatSemuaHref = (radarItems.length && String(radarItems[0].sumber || '').toLowerCase() === 'kontrak')
-      ? '#/kontrak'
-      : '#/arsip-penting';
+  ? '#/kontrak'
+  : '#/arsip';
 
     container.innerHTML = [
       '<div id="dash-root-marker" class="space-y-6">',
