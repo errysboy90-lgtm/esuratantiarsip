@@ -14,13 +14,35 @@
   let _batchQueue = [];
   let _batchTimer = null;
   let _pollTimer = null;
+  let _pollPointerBound = false;
 
+  const TOKEN_KEY = 'esurat_token';
   const SWR_PREFIX = 'esurat_swr_v2_';
   const SIM_DB_KEY = 'esurat_sim_db_v2';
 
+  function safeGet(store, key) {
+    try {
+      return store.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeSet(store, key, val) {
+    try {
+      store.setItem(key, val);
+    } catch (e) {}
+  }
+
+  function safeRemove(store, key) {
+    try {
+      store.removeItem(key);
+    } catch (e) {}
+  }
+
   function isGasConfigured() {
     const url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) || '';
-    return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url.trim());
+    return /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec/.test(String(url).trim());
   }
 
   function makeReqId() {
@@ -28,32 +50,36 @@
   }
 
   function getToken() {
-    return sessionStorage.getItem('esurat_token') || localStorage.getItem('esurat_token') || '';
+    return safeGet(sessionStorage, TOKEN_KEY) || safeGet(localStorage, TOKEN_KEY) || '';
   }
 
   function saveToken(tok, remember) {
     if (!tok) return;
+    safeSet(sessionStorage, TOKEN_KEY, tok);
     if (remember) {
-      localStorage.setItem('esurat_token', tok);
+      safeSet(localStorage, TOKEN_KEY, tok);
+    } else {
+      safeRemove(localStorage, TOKEN_KEY);
     }
-    sessionStorage.setItem('esurat_token', tok);
   }
 
   function clearToken() {
-    sessionStorage.removeItem('esurat_token');
-    localStorage.removeItem('esurat_token');
+    safeRemove(sessionStorage, TOKEN_KEY);
+    safeRemove(localStorage, TOKEN_KEY);
   }
 
   function getCached(cacheKey, maxAgeMs) {
+    if (!cacheKey) return null;
+    const ttl = typeof maxAgeMs === 'number' && maxAgeMs > 0 ? maxAgeMs : 300000;
     const mem = _memCache[cacheKey];
-    if (mem && Date.now() - mem.ts < maxAgeMs) {
+    if (mem && (Date.now() - mem.ts) < ttl) {
       return mem.val;
     }
     try {
-      const raw = localStorage.getItem(SWR_PREFIX + cacheKey);
+      const raw = safeGet(localStorage, SWR_PREFIX + cacheKey);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (Date.now() - parsed.ts < maxAgeMs) {
+      if (parsed && typeof parsed.ts === 'number' && (Date.now() - parsed.ts) < ttl) {
         _memCache[cacheKey] = parsed;
         return parsed.val;
       }
@@ -62,33 +88,49 @@
   }
 
   function setCached(cacheKey, val) {
+    if (!cacheKey) return;
     const entry = { ts: Date.now(), val: val };
     _memCache[cacheKey] = entry;
     try {
-      localStorage.setItem(SWR_PREFIX + cacheKey, JSON.stringify(entry));
+      safeSet(localStorage, SWR_PREFIX + cacheKey, JSON.stringify(entry));
     } catch (e) {}
   }
 
   function invalidateSwr(prefix) {
     _writeEpoch++;
+    const pfx = prefix || '';
     Object.keys(_memCache).forEach(function (k) {
-      if (!prefix || k.indexOf(prefix) === 0) delete _memCache[k];
+      if (!pfx || k.indexOf(pfx) === 0) delete _memCache[k];
     });
     try {
       Object.keys(localStorage).forEach(function (k) {
-        if (k.indexOf(SWR_PREFIX + (prefix || '')) === 0) localStorage.removeItem(k);
+        if (k.indexOf(SWR_PREFIX + pfx) === 0) {
+          safeRemove(localStorage, k);
+        }
       });
     } catch (e) {}
   }
 
+  function normalizeResponse(rawObj, fallbackMsg) {
+    if (!rawObj || typeof rawObj !== 'object') {
+      return { success: false, message: fallbackMsg || 'Respons server tidak valid.' };
+    }
+    const isOk = typeof rawObj.success === 'boolean' ? rawObj.success : !!rawObj.ok;
+    return Object.assign({}, rawObj, {
+      success: isOk,
+      message: rawObj.message || rawObj.msg || (isOk ? 'OK' : (fallbackMsg || 'Permintaan gagal.'))
+    });
+  }
+
   // Eksekusi HTTP POST ke GAS (atau Simulator Lokal bila GAS_URL kosong)
- async function rawRequest(action, data, opts) {
+  async function rawRequest(action, data, opts) {
+    opts = opts || {};
     if (!isGasConfigured()) {
-      return simulateBackend(action, data || {}, getToken());
+      return normalizeResponse(simulateBackend(action, data || {}, getToken()), 'Simulasi gagal.');
     }
 
     const isPublicAction = /^(ping|getAppInfo|getPublicStats|verifikasiDokumen|verifikasi|loginUser)$/i.test(action);
-    const url = window.APP_CONFIG.GAS_URL.trim();
+    const url = String(window.APP_CONFIG.GAS_URL).trim();
     const payload = {
       action: action,
       token: isPublicAction ? '' : getToken(),
@@ -102,16 +144,29 @@
       body: JSON.stringify(payload)
     });
 
-    const json = await res.json();
-    if (json && json.refreshedToken && !isPublicAction) {
-      saveToken(json.refreshedToken, !!localStorage.getItem('esurat_token'));
+    const rawText = await res.text();
+    let parsedJson = null;
+    try {
+      parsedJson = rawText ? JSON.parse(rawText) : null;
+    } catch (e) {
+      throw new Error('Respons server bukan JSON valid (HTTP ' + res.status + ').');
     }
-    if (json && json.nq && !opts?.skipDrain) {
+
+    if (!res.ok && (!parsedJson || (parsedJson.success === undefined && parsedJson.ok === undefined))) {
+      throw new Error('Kesalahan jaringan server (HTTP ' + res.status + ').');
+    }
+
+    const json = normalizeResponse(parsedJson, 'Permintaan gagal diproses.');
+
+    if (json.refreshedToken && !isPublicAction) {
+      saveToken(json.refreshedToken, !!safeGet(localStorage, TOKEN_KEY));
+    }
+    if (json.nq && !opts.skipDrain) {
       setTimeout(function () {
         rawRequest('drainNotif', {}, { skipDrain: true }).catch(function () {});
       }, 150);
     }
-    if (!isPublicAction && json && !json.success && /AUTH_EXPIRED/i.test(json.message || '')) {
+    if (!isPublicAction && !json.success && /AUTH_EXPIRED/i.test(json.message || '')) {
       clearToken();
       window.dispatchEvent(new CustomEvent('esurat:auth-expired'));
     }
@@ -127,24 +182,29 @@
       return rawRequest(action, data, opts);
     }
 
-    const key = _writeEpoch + '|' + action + '|' + JSON.stringify(data || {});
+    let dataKey = '';
+    try {
+      dataKey = JSON.stringify(data || {});
+    } catch (e) {
+      dataKey = String(Date.now());
+    }
+    const key = _writeEpoch + '|' + action + '|' + dataKey;
     if (_inflight[key]) return _inflight[key];
 
-    if (opts.batch && isGasConfigured()) {
-      const p = new Promise(function (resolve, reject) {
-        _batchQueue.push({ action: action, data: data || {}, resolve: resolve, reject: reject });
-        if (!_batchTimer) {
-          _batchTimer = setTimeout(flushBatch, 0);
-        }
-      });
-      _inflight[key] = p;
-      p.then(function () { delete _inflight[key]; }, function () { delete _inflight[key]; });
-      return p;
-    }
+    const p = (opts.batch && isGasConfigured())
+      ? new Promise(function (resolve, reject) {
+          _batchQueue.push({ action: action, data: data || {}, resolve: resolve, reject: reject });
+          if (!_batchTimer) {
+            _batchTimer = setTimeout(flushBatch, 0);
+          }
+        })
+      : rawRequest(action, data, opts);
 
-    const p = rawRequest(action, data, opts);
     _inflight[key] = p;
-    p.then(function () { delete _inflight[key]; }, function () { delete _inflight[key]; });
+    p.then(
+      function () { delete _inflight[key]; },
+      function () { delete _inflight[key]; }
+    );
     return p;
   }
 
@@ -166,7 +226,7 @@
       });
       if (res && res.success && Array.isArray(res.data)) {
         items.forEach(function (it, idx) {
-          it.resolve(res.data[idx] || { success: false, message: 'No response' });
+          it.resolve(normalizeResponse(res.data[idx], 'Respons batch kosong.'));
         });
       } else {
         items.forEach(function (it) { it.resolve(res); });
@@ -182,19 +242,24 @@
   async function swr(cacheKey, fetcher, onData, maxAgeMs) {
     maxAgeMs = maxAgeMs || 300000; // 5 menit
     const cached = getCached(cacheKey, maxAgeMs);
-    if (cached) {
+    if (cached !== null && cached !== undefined && typeof onData === 'function') {
       onData(cached, true);
     }
     try {
       const fresh = await fetcher();
-      if (fresh && fresh.success) {
-        setCached(cacheKey, fresh.data);
-        onData(fresh.data, false);
+      const norm = normalizeResponse(fresh, 'Gagal memuat data.');
+      if (norm.success && norm.data !== undefined) {
+        setCached(cacheKey, norm.data);
+        if (typeof onData === 'function') {
+          onData(norm.data, false);
+        }
       }
-      return fresh;
+      return norm;
     } catch (err) {
-      if (!cached) throw err;
-      return { success: true, data: cached, fromCache: true };
+      if (cached !== null && cached !== undefined) {
+        return { success: true, data: cached, fromCache: true };
+      }
+      throw err;
     }
   }
 
@@ -204,15 +269,18 @@
   function startAdaptivePolling(cb) {
     stopAdaptivePolling();
     let idleTicks = 0;
+    if (!_pollPointerBound) {
+      window.addEventListener('pointerdown', function () { idleTicks = 0; }, { passive: true });
+      _pollPointerBound = true;
+    }
     const tick = async function () {
-      if (document.visibilityState === 'visible' && getToken()) {
+      if (document.visibilityState === 'visible' && getToken() && typeof cb === 'function') {
         try { await cb(); } catch (e) {}
       }
       idleTicks++;
       const nextMs = idleTicks > 4 ? 60000 : 20000;
       _pollTimer = setTimeout(tick, nextMs);
     };
-    window.addEventListener('pointerdown', function () { idleTicks = 0; }, { passive: true });
     _pollTimer = setTimeout(tick, 25000);
   }
 
@@ -229,8 +297,11 @@
   // ==========================================================================
   function getSimDb() {
     try {
-      const saved = localStorage.getItem(SIM_DB_KEY);
-      if (saved) return JSON.parse(saved);
+      const saved = safeGet(localStorage, SIM_DB_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
     } catch (e) {}
     const fresh = seedSimDb();
     saveSimDb(fresh);
@@ -238,7 +309,7 @@
   }
 
   function saveSimDb(db) {
-    try { localStorage.setItem(SIM_DB_KEY, JSON.stringify(db)); } catch (e) {}
+    try { safeSet(localStorage, SIM_DB_KEY, JSON.stringify(db)); } catch (e) {}
   }
 
   function seedSimDb() {
@@ -437,6 +508,8 @@
       }
     ];
 
+    const origin = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
+
     return {
       counter: 8,
       jenisSurat: jenis,
@@ -460,15 +533,21 @@
         { key: 'SMTP_WEBHOOK_URL', ada: false, nilaiTersamar: '', publik: false },
         { key: 'HMAC_PUSAT_KEY', ada: true, nilaiTersamar: 'HMAC••••••9kQ', publik: false },
         { key: 'GOOGLE_CLIENT_ID', ada: false, nilaiTersamar: '', publik: true },
-        { key: 'APP_BASE_URL', ada: true, nilaiTersamar: window.location.origin, publik: true }
+        { key: 'APP_BASE_URL', ada: !!origin, nilaiTersamar: origin, publik: true }
       ]
     };
   }
 
   function simDashboard(db, user) {
-    const logs = user && user.peran === 'STAFF' ? [] : (user && user.peran === 'ADMIN' ? db.logs.filter(function (l) { return l.username === user.username; }) : db.logs);
+    const logs = (!user || user.peran === 'STAFF')
+      ? []
+      : (user.peran === 'ADMIN'
+          ? db.logs.filter(function (l) { return l.username === user.username; })
+          : db.logs);
     const dist = {};
-    db.suratKeluar.forEach(function (s) { dist[s.kodeJenis] = (dist[s.kodeJenis] || 0) + 1; });
+    db.suratKeluar.forEach(function (s) {
+      if (s.kodeJenis) dist[s.kodeJenis] = (dist[s.kodeJenis] || 0) + 1;
+    });
     return {
       kpi: {
         suratMasukTotal: db.suratMasuk.length,
@@ -478,7 +557,9 @@
         kontrakAktif: db.kontrak.filter(function (k) { return k.statusDinamis !== 'BERAKHIR'; }).length,
         kontrakAkanBerakhir: db.kontrak.filter(function (k) { return k.statusDinamis === 'AKAN BERAKHIR'; }).length,
         beritaAcaraTotal: db.beritaAcara.length,
-        arsipAktif: user && user.peran === 'STAFF' ? 0 : db.arsip.filter(function (a) { return user.peran === 'SUPER_ADMIN' || a.klasifikasiAkses !== 'RAHASIA'; }).length
+        arsipAktif: (!user || user.peran === 'STAFF')
+          ? 0
+          : db.arsip.filter(function (a) { return user.peran === 'SUPER_ADMIN' || a.klasifikasiAkses !== 'RAHASIA'; }).length
       },
       tren: {
         labels: ['Apr 26', 'Mei 26', 'Jun 26', 'Jul 26', 'Agu 26', 'Sep 26', 'Okt 26', 'Nov 26', 'Des 26'],
@@ -491,6 +572,7 @@
   }
 
   function simBoot(db, user) {
+    const origin = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
     return {
       perusahaan: db.perusahaan,
       branding: db.branding,
@@ -499,23 +581,24 @@
       dashboard: simDashboard(db, user),
       docEngine: { templates: db.deTemplates },
       struk: { templates: db.stTemplates, printer: db.stPrinter },
-      appBaseUrl: window.location.origin
+      appBaseUrl: origin
     };
   }
 
   function simSessionUser(db, token) {
     if (!token || token.indexOf('SIM.') !== 0) return null;
-    const username = token.slice(4);
-    return db.pengguna.find(function (u) { return u.username === username; }) || null;
+    const username = token.slice(4).toLowerCase();
+    return db.pengguna.find(function (u) { return String(u.username).toLowerCase() === username; }) || null;
   }
 
   function nextSimNomor(db, kode, tgl) {
-    db.counter = (db.counter || 8) + 1;
+    db.counter = (Number(db.counter) || 8) + 1;
     const dt = tgl ? new Date(tgl) : new Date();
-    const rom = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][dt.getMonth() + 1] || 'XII';
+    const validDt = isNaN(dt.getTime()) ? new Date() : dt;
+    const rom = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][validDt.getMonth() + 1] || 'XII';
     const num = ('000' + db.counter).slice(-3);
     const singkat = (db.perusahaan && db.perusahaan.namaSingkat) || 'PT-KMS';
-    return num + '/' + kode + '/' + singkat + '/' + rom + '/' + dt.getFullYear();
+    return num + '/' + kode + '/' + singkat + '/' + rom + '/' + validDt.getFullYear();
   }
 
   function randCode10() {
@@ -526,6 +609,7 @@
   }
 
   function simulateBackend(action, data, token) {
+    data = data || {};
     const t0 = performance.now();
     const db = getSimDb();
     const wrap = function (res) {
@@ -569,7 +653,8 @@
 
     if (action === 'verifikasiDokumen' || action === 'verifikasi') {
       const code = String(data.kode || data.v || '').trim().toUpperCase();
-      const sk = db.suratKeluar.find(function (s) { return s.kodeVerifikasi === code; });
+      if (!code) return wrap({ success: false, message: 'Kode verifikasi kosong.' });
+      const sk = db.suratKeluar.find(function (s) { return String(s.kodeVerifikasi || '').toUpperCase() === code; });
       if (sk) {
         return wrap({
           success: true,
@@ -586,7 +671,7 @@
           }
         });
       }
-      const ktr = db.kontrak.find(function (k) { return k.kodeVerifikasi === code; });
+      const ktr = db.kontrak.find(function (k) { return String(k.kodeVerifikasi || '').toUpperCase() === code; });
       if (ktr) {
         const pjb = db.pejabat.find(function (p) { return p.id === ktr.pejabatId; }) || {};
         return wrap({
@@ -604,7 +689,7 @@
           }
         });
       }
-      const ba = db.beritaAcara.find(function (b) { return b.kodeVerifikasi === code; });
+      const ba = db.beritaAcara.find(function (b) { return String(b.kodeVerifikasi || '').toUpperCase() === code; });
       if (ba) {
         const pjb = db.pejabat.find(function (p) { return p.id === ba.ketuaId; }) || {};
         return wrap({
@@ -628,7 +713,7 @@
     if (action === 'loginUser') {
       const uname = String(data.username || '').trim().toLowerCase();
       const pass = String(data.password || '');
-      const u = db.pengguna.find(function (x) { return x.username.toLowerCase() === uname; });
+      const u = db.pengguna.find(function (x) { return String(x.username || '').toLowerCase() === uname; });
       if (!u || !pass || pass.length < 4) {
         return wrap({ success: false, message: 'Masukkan username terdaftar (superadmin/admin/staff) & password simulasi (min 4 karakter).' });
       }
@@ -673,7 +758,7 @@
           createdAt: new Date().toISOString()
         }, data);
         db.suratMasuk.unshift(rec);
-        db.logs.unshift({ id: 'LOG-' + Date.now(), waktu: new Date().toISOString(), username: user.username, peran: user.peran, aksi: 'CATAT_SURAT_MASUK', modul: 'Surat Masuk', detail: agenda + ' — ' + rec.perihal });
+        db.logs.unshift({ id: 'LOG-' + Date.now(), waktu: new Date().toISOString(), username: user.username, peran: user.peran, aksi: 'CATAT_SURAT_MASUK', modul: 'Surat Masuk', detail: agenda + ' — ' + (rec.perihal || '') });
         saveSimDb(db);
         return wrap({ success: true, message: 'Surat masuk dicatat (' + agenda + ').', data: rec });
       }
@@ -961,7 +1046,7 @@
         return wrap({ success: true, message: 'Konfigurasi printer disimpan.', data: db.stPrinter });
       }
     } catch (err) {
-      return wrap({ success: false, message: err.message });
+      return wrap({ success: false, message: err && err.message ? err.message : 'Terjadi kesalahan.' });
     }
 
     return wrap({ success: false, message: 'Action tidak dikenal: ' + action });

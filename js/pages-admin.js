@@ -1,716 +1,695 @@
 // ============================================================================
-// pages-admin.js — CRM Kontak, Laporan Rekap, Pengaturan Master & Keamanan,
-// Editor Doc Engine & Struk Thermal, Migrasi Database, & Profil Saya.
+// pages-admin.js — Modul Administrasi & Sistem (Dashboard, Rekap, Doc Engine,
+// Master Penomoran, Pejabat, Pengguna, Perusahaan, Log Aktivitas, & Struk)
 // ============================================================================
 
 (function () {
   // --------------------------------------------------------------------------
-  // W-16, W-17: CRM KONTAK (Grid/Table toggle, Category pills, Detail, vCard)
+  // W-05: DASHBOARD UTAMA
   // --------------------------------------------------------------------------
-  function renderCrm(container, query) {
-    if (!Auth.isAdmin()) {
-      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. CRM Kontak hanya untuk Admin &amp; Super Admin.</div>';
-      return;
-    }
-    if (query && query.get('detail')) {
-      renderCrmDetail(container, query.get('detail'));
-      return;
-    }
-
-    let listData = [];
-    let filterQ = '';
-    let filterCat = 'Semua';
-    let viewMode = 'grid';
-    const cats = ['Semua', 'Vendor', 'Klien', 'Mitra', 'Pemerintah', 'Bank'];
-
-    const draw = function () {
-      const filtered = listData.filter(function (c) {
-        const hay = (c.nama + ' ' + c.perusahaan + ' ' + c.email + ' ' + c.tag).toLowerCase();
-        if (filterQ && hay.indexOf(filterQ.toLowerCase()) === -1) return false;
-        if (filterCat !== 'Semua' && c.kategori !== filterCat) return false;
-        return true;
-      });
-
-      container.innerHTML = [
-        '<div class="space-y-6">',
-        '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
-        '    <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">CRM Kontak</h1><p class="text-body-sm text-on-surface-variant">Direktori Mitra, Vendor, Klien, &amp; Instansi</p></div>',
-        '    <button id="btn-new-crm" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">+ Tambah Kontak Baru</button>',
-        '  </div>',
-        '  <div class="rounded-xl bg-surface-container border border-outline-variant p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">',
-        '    <div class="relative flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span><input id="crm-search" value="' + AppUI.esc(filterQ) + '" placeholder="Cari nama atau perusahaan..." class="w-full h-10 pl-9 pr-4 rounded-lg bg-background border border-outline-variant text-body-sm text-on-surface" /></div>',
-        '    <div class="flex flex-wrap items-center gap-2">' + cats.map(function (c) {
-          return '<button data-crm-cat="' + c + '" class="px-3 py-1.5 rounded-full text-label-md border cursor-pointer ' + (filterCat === c ? 'bg-primary/15 border-primary text-primary font-semibold' : 'border-outline-variant text-on-surface-variant hover:border-primary') + '">' + c + '</button>';
-        }).join('') + '</div>',
-        '    <div class="flex items-center gap-1 border border-outline-variant rounded-lg p-1 bg-background self-end">',
-        '      <button id="crm-view-grid" class="p-1.5 rounded cursor-pointer ' + (viewMode === 'grid' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant') + '"><span class="material-symbols-outlined text-[18px]">grid_view</span></button>',
-        '      <button id="crm-view-table" class="p-1.5 rounded cursor-pointer ' + (viewMode === 'table' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant') + '"><span class="material-symbols-outlined text-[18px]">view_list</span></button>',
-        '    </div>',
-        '  </div>',
-        viewMode === 'grid'
-          ? '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">' + (filtered.length ? filtered.map(function (c) {
-              const ini = String(c.nama || 'K').split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
-              const tags = String(c.tag || '').split(',').filter(Boolean);
-              return [
-                '<div class="glow-card rounded-xl bg-surface-container border border-outline-variant p-5 flex flex-col justify-between gap-4">',
-                '  <div class="flex items-start gap-3.5">',
-                '    <div class="w-11 h-11 rounded-full bg-primary/15 border border-primary/40 text-primary font-bold flex items-center justify-center shrink-0">' + AppUI.esc(ini) + '</div>',
-                '    <div class="min-w-0 flex-1">',
-                '      <a href="#/crm?detail=' + encodeURIComponent(c.id) + '" class="text-title-md text-on-surface font-semibold hover:text-primary block truncate">' + AppUI.esc(c.nama) + '</a>',
-                '      <p class="text-body-sm text-on-surface-variant truncate">' + AppUI.esc(c.perusahaan) + '</p>',
-                '      <p class="text-xs text-outline italic truncate">' + AppUI.esc(c.jabatan || '-') + '</p>',
-                '    </div>',
-                '  </div>',
-                '  <div class="space-y-1.5 text-body-sm text-on-surface-variant border-t border-outline-variant/50 pt-3">',
-                '    <div class="flex items-center gap-2 truncate"><span class="material-symbols-outlined text-[16px]">mail</span><span class="truncate">' + AppUI.esc(c.email || '-') + '</span></div>',
-                '    <div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">call</span><span>' + AppUI.esc(c.noHp || '-') + '</span></div>',
-                '  </div>',
-                '  <div class="flex flex-wrap gap-1.5">' + '<span class="px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary text-label-sm">' + AppUI.esc(c.kategori) + '</span>' + tags.map(function (t) { return '<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant text-label-sm">' + AppUI.esc(t.trim()) + '</span>'; }).join('') + '</div>',
-                '  <div class="flex items-center justify-between pt-2 border-t border-outline-variant/50 text-body-sm">',
-                '    <span class="text-on-surface-variant">Jumlah Interaksi: <strong class="text-on-surface">' + (c.jumlahInteraksi || 0) + '</strong></span>',
-                '    <a href="#/crm?detail=' + encodeURIComponent(c.id) + '" class="text-primary hover:underline text-label-md">Detail →</a>',
-                '  </div>',
-                '</div>'
-              ].join('');
-            }).join('') : '<div class="col-span-full py-10 text-center text-on-surface-variant">Kontak tidak ditemukan.</div>') + '</div>'
-          : '<div class="rounded-xl bg-surface-container border border-outline-variant overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-5">Nama</th><th class="py-3 px-4">Perusahaan</th><th class="py-3 px-4">Kategori</th><th class="py-3 px-4">No. HP / Email</th><th class="py-3 px-4">Interaksi</th><th class="py-3 px-5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-outline-variant/60 text-body-sm">' + filtered.map(function (c) {
-              return '<tr><td class="py-3 px-5 font-medium text-on-surface"><a href="#/crm?detail=' + encodeURIComponent(c.id) + '" class="text-primary hover:underline">' + AppUI.esc(c.nama) + '</a></td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(c.perusahaan) + '</td><td class="py-3 px-4">' + AppUI.esc(c.kategori) + '</td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(c.noHp + ' / ' + c.email) + '</td><td class="py-3 px-4">' + (c.jumlahInteraksi || 0) + '</td><td class="py-3 px-5 text-right"><a href="#/crm?detail=' + encodeURIComponent(c.id) + '" class="text-primary hover:underline">Detail</a></td></tr>';
-            }).join('') + '</tbody></table></div>',
-        '</div>'
-      ].join('');
-
-      document.getElementById('crm-search').oninput = function (e) { filterQ = e.target.value; draw(); };
-      container.querySelectorAll('[data-crm-cat]').forEach(function (b) {
-        b.onclick = function () { filterCat = b.getAttribute('data-crm-cat'); draw(); };
-      });
-      document.getElementById('crm-view-grid').onclick = function () { viewMode = 'grid'; draw(); };
-      document.getElementById('crm-view-table').onclick = function () { viewMode = 'table'; draw(); };
-      document.getElementById('btn-new-crm').onclick = function () { openCrmModal(null, function () { renderCrm(container); }); };
-    };
-
-    API.swr('crm_list', function () { return API.call('getCrmList', {}); }, function (data) {
-      listData = Array.isArray(data) ? data : [];
-      draw();
-    }, 300000);
-  }
-
-  async function renderCrmDetail(container, id) {
-    const res = await API.call('getCrmDetail', { id: id });
-    if (!res || !res.success) {
-      container.innerHTML = '<div class="p-8 text-center text-on-surface-variant">Kontak tidak ditemukan. <a href="#/crm" class="text-primary underline">Kembali</a></div>';
-      return;
-    }
-    const c = res.data.kontak;
-    const inter = res.data.interaksi || [];
-    const ini = String(c.nama || 'K').split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+  function renderDashboard(container) {
+    const boot = API.getCached('boot', 3600000) || {};
+    const user = Auth.getUser() || {};
 
     container.innerHTML = [
       '<div class="space-y-6">',
-      '  <div class="flex items-center justify-between"><div class="text-label-md text-on-surface-variant"><a href="#/crm" class="hover:text-primary">CRM Kontak</a> / Detail Kontak</div><a href="#/crm" class="text-label-md text-primary hover:underline">← Kembali ke Daftar Kontak</a></div>',
-      '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">',
-      '    <div class="lg:col-span-5 space-y-4">',
-      '      <div class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
-      '        <div class="flex items-center gap-4">',
-      '          <div class="w-16 h-16 rounded-full bg-primary/15 border-2 border-primary/50 text-primary text-xl font-bold flex items-center justify-center">' + AppUI.esc(ini) + '</div>',
-      '          <div><h1 class="text-headline-sm text-on-surface font-bold">' + AppUI.esc(c.nama) + '</h1><p class="text-body-sm text-on-surface-variant">' + AppUI.esc(c.jabatan) + ' • ' + AppUI.esc(c.perusahaan) + '</p></div>',
-      '        </div>',
-      '        <div class="flex flex-wrap gap-2">',
-      '          <button id="btn-crm-edit" class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary text-label-md font-semibold cursor-pointer">Edit</button>',
-      '          <button id="btn-crm-vcard" class="px-3.5 py-2 rounded-lg border border-outline-variant text-on-surface text-label-md hover:border-primary cursor-pointer">Export vCard</button>',
-      '          <button id="btn-crm-del" class="px-3.5 py-2 rounded-lg bg-error-container/40 border border-error/40 text-error text-label-md cursor-pointer">Hapus</button>',
-      '        </div>',
-      '        <div class="space-y-3 pt-2 border-t border-outline-variant/60 text-body-sm">',
-      '          <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant"><span class="block text-xs text-outline">Email</span><span class="text-on-surface">' + AppUI.esc(c.email || '-') + '</span></div>',
-      '          <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant"><span class="block text-xs text-outline">No. HP / WhatsApp</span><span class="text-on-surface">' + AppUI.esc(c.noHp || '-') + '</span></div>',
-      '          <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant"><span class="block text-xs text-outline">Alamat Kantor</span><span class="text-on-surface">' + AppUI.esc(c.alamat || '-') + '</span></div>',
-      '        </div>',
-      '      </div>',
+      '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
+      '    <div>',
+      '      <h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Dashboard Operasional</h1>',
+      '      <p class="text-body-sm text-on-surface-variant">Selamat datang, <strong class="text-on-surface">' + AppUI.esc(user.nama || user.username || 'Pengguna') + '</strong> (' + AppUI.esc(user.role || '-') + ') — ' + AppUI.esc((boot.perusahaan && boot.perusahaan.namaLengkap) || 'Sistem Arsip &amp; Persuratan') + '</p>',
       '    </div>',
+      '    <div class="flex flex-wrap items-center gap-2">',
+      '      <a href="#/surat-masuk?new=1" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold text-label-md hover:bg-primary transition-all"><span class="material-symbols-outlined text-[17px]">move_to_inbox</span><span>+ Surat Masuk</span></a>',
+      Auth.isAdmin() ? '<a href="#/surat-keluar?new=1" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-primary/50 bg-primary/10 text-primary font-semibold text-label-md hover:bg-primary hover:text-on-primary transition-all"><span class="material-symbols-outlined text-[17px]">outbox</span><span>+ Surat Keluar</span></a>' : '',
+      '    </div>',
+      '  </div>',
+
+      '  <div id="dash-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">' + [0, 1, 2, 3].map(function () {
+        return '<div class="rounded-xl bg-surface-container border border-outline-variant p-5 h-28 animate-pulse"></div>';
+      }).join('') + '</div>',
+
+      '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">',
       '    <div class="lg:col-span-7 rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
-      '      <div><h2 class="text-title-md text-on-surface font-semibold">Riwayat Interaksi</h2><p class="text-body-sm text-on-surface-variant">Jejak korespondensi dan dokumen terkait</p></div>',
-      '      <div class="space-y-3">' + (inter.length ? inter.map(function (i) {
-        return '<div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant space-y-1"><div class="flex items-center justify-between"><span class="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-label-sm">' + AppUI.esc(i.kanal) + '</span><span class="font-mono-doc text-xs text-outline">' + AppUI.fmtDateTime(i.tanggal) + '</span></div><p class="text-body-sm text-on-surface pt-1">' + AppUI.esc(i.ringkasan) + '</p></div>';
-      }).join('') : '<p class="text-body-sm text-on-surface-variant">Belum ada riwayat interaksi tercatat.</p>') + '</div>',
+      '      <div class="flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Surat Keluar Terbaru</h2><a href="#/surat-keluar" class="text-label-md text-primary hover:underline">Lihat Semua</a></div>',
+      '      <div id="dash-recent-sk" class="divide-y divide-outline-variant/60 text-body-sm text-on-surface-variant">Memuat data...</div>',
+      '    </div>',
+      '    <div class="lg:col-span-5 rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
+      '      <div class="flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Disposisi &amp; Surat Masuk</h2><a href="#/surat-masuk" class="text-label-md text-primary hover:underline">Lihat Semua</a></div>',
+      '      <div id="dash-recent-sm" class="divide-y divide-outline-variant/60 text-body-sm text-on-surface-variant">Memuat data...</div>',
       '    </div>',
       '  </div>',
       '</div>'
     ].join('');
 
-    document.getElementById('btn-crm-edit').onclick = function () { openCrmModal(c, function () { renderCrmDetail(container, id); }); };
-    document.getElementById('btn-crm-del').onclick = async function () {
-      if (!confirm('Hapus kontak ' + c.nama + '?')) return;
-      const r = await API.call('deleteCrmKontak', { id: c.id });
-      if (r && r.success) { AppUI.toast(r.message, 'success'); window.location.hash = '#/crm'; }
-    };
-    document.getElementById('btn-crm-vcard').onclick = function () {
-      const vcf = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + c.nama, 'ORG:' + c.perusahaan, 'TITLE:' + c.jabatan, 'TEL:' + c.noHp, 'EMAIL:' + c.email, 'END:VCARD'].join('\n');
-      AppUI.downloadBlob(vcf, (c.nama || 'kontak').replace(/\s+/g, '_') + '.vcf', 'text/vcard');
-    };
+    API.swr('dashboard_stats', function () { return API.call('getDashboardStats', {}); }, function (stats) {
+      if (!stats) return;
+      const cards = [
+        { label: 'Total Surat Masuk', val: stats.totalSuratMasuk || 0, sub: (stats.belumDisposisi || 0) + ' menunggu disposisi', icon: 'move_to_inbox', tone: 'text-primary' },
+        { label: 'Surat Keluar Terbit', val: stats.totalSuratKeluar || 0, sub: (stats.drafSuratKeluar || 0) + ' draf tersimpan', icon: 'outbox', tone: 'text-tertiary' },
+        { label: 'Kontrak Aktif', val: stats.kontrakAktif || 0, sub: (stats.kontrakAkanBerakhir || 0) + ' akan berakhir (30 hr)', icon: 'contract', tone: 'text-secondary' },
+        { label: 'Berita Acara &amp; Arsip', val: (stats.totalBeritaAcara || 0) + (stats.totalArsip || 0), sub: (stats.totalBeritaAcara || 0) + ' BA · ' + (stats.totalArsip || 0) + ' Arsip', icon: 'folder_special', tone: 'text-amber-400' }
+      ];
+
+      document.getElementById('dash-kpis').innerHTML = cards.map(function (c) {
+        return [
+          '<div class="rounded-xl bg-surface-container border border-outline-variant p-5 flex items-start justify-between gap-3">',
+          '  <div>',
+          '    <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">' + c.label + '</span>',
+          '    <div class="text-2xl md:text-3xl font-bold text-on-surface mt-1.5 tabular-nums">' + Number(c.val).toLocaleString('id-ID') + '</div>',
+          '    <div class="text-xs text-on-surface-variant mt-1">' + c.sub + '</div>',
+          '  </div>',
+          '  <div class="w-10 h-10 rounded-lg bg-surface-container-high border border-outline-variant flex items-center justify-center ' + c.tone + ' shrink-0"><span class="material-symbols-outlined">' + c.icon + '</span></div>',
+          '</div>'
+        ].join('');
+      }).join('');
+
+      const recentSk = Array.isArray(stats.recentSuratKeluar) ? stats.recentSuratKeluar : [];
+      document.getElementById('dash-recent-sk').innerHTML = recentSk.length ? recentSk.map(function (r) {
+        return [
+          '<div class="py-3 flex items-center justify-between gap-3">',
+          '  <div class="min-w-0"><div class="font-mono-doc text-xs text-primary truncate">' + AppUI.esc(r.nomorSurat || '[DRAF]') + '</div><div class="text-on-surface font-medium truncate">' + AppUI.esc(r.perihal) + '</div><div class="text-xs text-on-surface-variant truncate">Kepada: ' + AppUI.esc(r.tujuan) + '</div></div>',
+          '  <div class="shrink-0 text-right">' + AppUI.statusBadge(r.status) + '<div class="text-[11px] text-on-surface-variant mt-1">' + AppUI.fmtDate(r.tanggalSurat) + '</div></div>',
+          '</div>'
+        ].join('');
+      }).join('') : '<div class="py-6 text-center text-on-surface-variant">Belum ada surat keluar.</div>';
+
+      const recentSm = Array.isArray(stats.recentSuratMasuk) ? stats.recentSuratMasuk : [];
+      document.getElementById('dash-recent-sm').innerHTML = recentSm.length ? recentSm.map(function (r) {
+        return [
+          '<div class="py-3 flex items-center justify-between gap-3">',
+          '  <div class="min-w-0"><a href="#/surat-masuk?detail=' + encodeURIComponent(r.id) + '" class="font-mono-doc text-xs text-primary hover:underline truncate block">' + AppUI.esc(r.nomorAgenda) + '</a><div class="text-on-surface font-medium truncate">' + AppUI.esc(r.perihal) + '</div><div class="text-xs text-on-surface-variant truncate">Dari: ' + AppUI.esc(r.asal) + '</div></div>',
+          '  <div class="shrink-0 text-right">' + AppUI.statusBadge(r.status) + '<div class="text-[11px] text-on-surface-variant mt-1">' + AppUI.fmtDate(r.tanggalTerima) + '</div></div>',
+          '</div>'
+        ].join('');
+      }).join('') : '<div class="py-6 text-center text-on-surface-variant">Belum ada surat masuk.</div>';
+    }, 180000);
   }
 
-  function openCrmModal(existing, onDone) {
+  // --------------------------------------------------------------------------
+  // W-16: REKAP & LAPORAN ARSIP
+  // --------------------------------------------------------------------------
+  function renderRekap(container) {
+    const now = new Date();
+    const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+    const today = now.toISOString().slice(0, 10);
+
+    container.innerHTML = [
+      '<div class="space-y-6">',
+      '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Rekap &amp; Laporan Arsip</h1><p class="text-body-sm text-on-surface-variant">Rekapitulasi Surat Masuk, Surat Keluar, Kontrak, &amp; Berita Acara</p></div>',
+      '  <div class="rounded-xl bg-surface-container border border-outline-variant p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">',
+      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Dari Tanggal</label><input id="rk-start" type="date" value="' + firstOfMonth + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>',
+      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Sampai Tanggal</label><input id="rk-end" type="date" value="' + today + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>',
+      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Kategori Dokumen</label><select id="rk-kat" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm"><option value="ALL">Semua Modul</option><option value="SM">Surat Masuk</option><option value="SK">Surat Keluar</option><option value="KTR">Kontrak</option><option value="BA">Berita Acara</option></select></div>',
+      '    <div class="flex items-center gap-2">',
+      '      <button type="button" id="btn-rk-filter" class="flex-1 h-10 px-4 rounded-lg bg-primary-container text-on-primary font-semibold text-body-sm hover:bg-primary cursor-pointer">Terapkan</button>',
+      '      <button type="button" id="btn-rk-csv" class="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-high text-on-surface text-body-sm hover:border-primary cursor-pointer" title="Unduh CSV"><span class="material-symbols-outlined text-[18px]">download</span></button>',
+      '    </div>',
+      '  </div>',
+      '  <div id="rk-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>',
+      '  <div id="rk-table-wrap" class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden"><div class="p-8 text-center text-on-surface-variant">Memuat rekap arsip...</div></div>',
+      '</div>'
+    ].join('');
+
+    let lastRows = [];
+
+    const loadRekap = async function () {
+      const start = document.getElementById('rk-start').value;
+      const end = document.getElementById('rk-end').value;
+      const kat = document.getElementById('rk-kat').value;
+
+      const [smRes, skRes, ktrRes, baRes] = await Promise.all([
+        API.call('getSuratMasukList', {}),
+        API.call('getSuratKeluarList', {}),
+        API.call('getKontrakList', {}),
+        API.call('getBeritaAcaraList', {})
+      ]);
+
+      const toArr = function (r) { return Array.isArray(r && r.data) ? r.data : (Array.isArray(r) ? r : []); };
+      const inRange = function (d) {
+        if (!d) return true;
+        const s = String(d).slice(0, 10);
+        if (start && s < start) return false;
+        if (end && s > end) return false;
+        return true;
+      };
+
+      const smList = toArr(smRes).filter(function (x) { return inRange(x.tanggalTerima || x.tanggalSurat); }).map(function (x) {
+        return { modul: 'SM', nomor: x.nomorAgenda || '-', tanggal: x.tanggalTerima || x.tanggalSurat || '', pihak: x.asal || '-', perihal: x.perihal || '-', status: x.status || '-' };
+      });
+      const skList = toArr(skRes).filter(function (x) { return inRange(x.tanggalSurat); }).map(function (x) {
+        return { modul: 'SK', nomor: x.nomorSurat || '[DRAF]', tanggal: x.tanggalSurat || '', pihak: x.tujuan || '-', perihal: x.perihal || '-', status: x.status || '-' };
+      });
+      const ktrList = toArr(ktrRes).filter(function (x) { return inRange(x.tanggalMulai); }).map(function (x) {
+        return { modul: 'KTR', nomor: x.nomorKontrak || '[DRAF]', tanggal: x.tanggalMulai || '', pihak: x.pihakKedua || '-', perihal: x.ruangLingkup || x.kodeJenis || '-', status: x.statusDinamis || x.status || '-' };
+      });
+      const baList = toArr(baRes).filter(function (x) { return inRange(x.tanggalKegiatan); }).map(function (x) {
+        return { modul: 'BA', nomor: x.nomorBA || '[DRAF]', tanggal: x.tanggalKegiatan || '', pihak: x.tempat || '-', perihal: x.agenda || '-', status: x.status || '-' };
+      });
+
+      document.getElementById('rk-summary').innerHTML = [
+        { label: 'Surat Masuk', count: smList.length, tone: 'text-primary' },
+        { label: 'Surat Keluar', count: skList.length, tone: 'text-tertiary' },
+        { label: 'Kontrak', count: ktrList.length, tone: 'text-secondary' },
+        { label: 'Berita Acara', count: baList.length, tone: 'text-amber-400' }
+      ].map(function (s) {
+        return '<div class="rounded-xl bg-surface-container border border-outline-variant p-4"><span class="text-label-sm text-on-surface-variant uppercase">' + s.label + '</span><div class="text-2xl font-bold ' + s.tone + ' mt-1 tabular-nums">' + s.count + '</div></div>';
+      }).join('');
+
+      let merged = [];
+      if (kat === 'ALL' || kat === 'SM') merged = merged.concat(smList);
+      if (kat === 'ALL' || kat === 'SK') merged = merged.concat(skList);
+      if (kat === 'ALL' || kat === 'KTR') merged = merged.concat(ktrList);
+      if (kat === 'ALL' || kat === 'BA') merged = merged.concat(baList);
+
+      merged.sort(function (a, b) { return String(b.tanggal || '').localeCompare(String(a.tanggal || '')); });
+      lastRows = merged;
+
+      document.getElementById('rk-table-wrap').innerHTML = [
+        '<div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+        '  <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-4">Modul</th><th class="py-3 px-4">Nomor / Agenda</th><th class="py-3 px-4">Tanggal</th><th class="py-3 px-4">Pihak / Lokasi</th><th class="py-3 px-4">Perihal / Agenda</th><th class="py-3 px-4">Status</th></tr></thead>',
+        '  <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (merged.length ? merged.map(function (r) {
+          return '<tr class="hover:bg-primary/5"><td class="py-3 px-4 font-mono-doc text-xs font-bold text-primary">' + AppUI.esc(r.modul) + '</td><td class="py-3 px-4 font-mono-doc text-on-surface whitespace-nowrap">' + AppUI.esc(r.nomor) + '</td><td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">' + AppUI.fmtDate(r.tanggal) + '</td><td class="py-3 px-4 text-on-surface">' + AppUI.esc(r.pihak) + '</td><td class="py-3 px-4 text-on-surface-variant max-w-xs truncate">' + AppUI.esc(r.perihal) + '</td><td class="py-3 px-4">' + AppUI.statusBadge(r.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="py-10 text-center text-on-surface-variant">Tidak ada data pada rentang tanggal ini.</td></tr>') + '</tbody>',
+        '</table></div>'
+      ].join('');
+    };
+
+    document.getElementById('btn-rk-filter').onclick = loadRekap;
+    document.getElementById('btn-rk-csv').onclick = function () {
+      if (!lastRows.length) { AppUI.toast('Tidak ada data untuk diekspor.', 'info'); return; }
+      const headers = ['Modul', 'Nomor', 'Tanggal', 'Pihak/Lokasi', 'Perihal/Agenda', 'Status'];
+      const csvLines = [headers.join(',')].concat(lastRows.map(function (r) {
+        return [r.modul, r.nomor, r.tanggal, r.pihak, r.perihal, r.status].map(function (v) {
+          return '"' + String(v || '').replace(/"/g, '""') + '"';
+        }).join(',');
+      }));
+      const blob = new Blob(['﻿' + csvLines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rekap_Arsip_' + today + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      AppUI.toast('File CSV berhasil diunduh.', 'success');
+    };
+
+    loadRekap();
+  }
+
+  // --------------------------------------------------------------------------
+  // W-17: DOC ENGINE (Template Manager & Scanner {{...}})
+  // --------------------------------------------------------------------------
+  function renderDocEngine(container) {
+    if (!Auth.isAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Modul Doc Engine hanya untuk Admin &amp; Super Admin.</div>';
+      return;
+    }
+
+    const boot = API.getCached('boot', 3600000) || {};
+    const templates = (boot.docEngine && boot.docEngine.templates) || [];
+
+    container.innerHTML = [
+      '<div class="space-y-6">',
+      '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
+      '    <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Doc Engine &amp; Template Surat</h1><p class="text-body-sm text-on-surface-variant">Pemindai Placeholder <code class="font-mono-doc text-primary">{{FIELD|MODIFIER}}</code> &amp; Pustaka Template Dokumen</p></div>',
+      '    <button type="button" id="btn-de-new" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">add</span><span>+ Template Baru</span></button>',
+      '  </div>',
+
+      '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">',
+      '    <div class="lg:col-span-5 rounded-xl bg-surface-container border border-outline-variant p-5 space-y-3">',
+      '      <h2 class="text-title-md text-on-surface font-semibold">Daftar Template Tersedia (' + templates.length + ')</h2>',
+      '      <div id="de-tpl-list" class="space-y-2.5">' + (templates.length ? templates.map(function (t) {
+        return [
+          '<button type="button" data-de-pick="' + AppUI.esc(t.id) + '" class="w-full text-left p-3.5 rounded-xl bg-surface-container-low border border-outline-variant hover:border-primary transition-all cursor-pointer">',
+          '  <div class="flex items-center justify-between gap-2"><span class="font-mono-doc text-xs text-primary font-bold">' + AppUI.esc(t.kode) + '</span><span class="text-[11px] text-on-surface-variant">' + AppUI.esc(t.id) + '</span></div>',
+          '  <div class="text-body-md text-on-surface font-semibold mt-1">' + AppUI.esc(t.nama) + '</div>',
+          '</button>'
+        ].join('');
+      }).join('') : '<div class="p-6 text-center text-on-surface-variant text-body-sm">Belum ada template tersimpan. Gunakan simulator di samping untuk menguji placeholder.</div>') + '</div>',
+      '    </div>',
+
+      '    <div class="lg:col-span-7 rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
+      '      <div class="flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Editor &amp; Scanner Placeholder</h2><span id="de-scan-count" class="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-mono-doc text-xs">0 variabel</span></div>',
+      '      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">',
+      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Kode Jenis</label><input id="de-kode" value="SPH" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-body-sm" /></div>',
+      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Template</label><input id="de-nama" value="Surat Penawaran Harga" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>',
+      '      </div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Naskah Template ({{NAMA_FIELD|rupiah / tanggal / upper}})</label><textarea id="de-editor" rows="8" class="w-full p-3.5 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-xs leading-relaxed">Kepada Yth.
+{{TUJUAN}}
+
+Sehubungan dengan perihal {{PERIHAL}} pada tanggal {{TANGGAL|tanggal}}, bersama ini kami sampaikan penawaran sebesar {{NILAI_PENAWARAN|rupiah}}.
+
+{{ISI}}</textarea></div>',
+      '      <div id="de-scan-preview" class="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface-variant space-y-2"></div>',
+      '      <div class="flex justify-end gap-2">',
+      '        <button type="button" id="btn-de-scan" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface text-body-sm hover:border-primary cursor-pointer">Pindai Variabel</button>',
+      '        <button type="button" id="btn-de-save" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold text-body-sm hover:bg-primary cursor-pointer">Simpan Template</button>',
+      '      </div>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    const editor = document.getElementById('de-editor');
+    const scanBox = document.getElementById('de-scan-preview');
+    const scanCount = document.getElementById('de-scan-count');
+
+    const runScan = function () {
+      if (!window.DocEngine || !DocEngine.scanText) {
+        scanBox.textContent = 'DocEngine scanner belum termuat.';
+        return;
+      }
+      const res = DocEngine.scanText(editor.value || '');
+      scanCount.textContent = res.bidang.length + ' variabel';
+      scanBox.innerHTML = '<div class="font-semibold text-on-surface">Variabel Terdeteksi:</div>' + (res.bidang.length
+        ? '<div class="flex flex-wrap gap-1.5">' + res.bidang.map(function (b) {
+            return '<span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono-doc">' + AppUI.esc(b.key) + (b.modifier ? '|' + AppUI.esc(b.modifier) : '') + '</span>';
+          }).join('') + '</div>'
+        : '<div class="italic">Tidak ada placeholder {{...}} pada naskah.</div>');
+    };
+
+    editor.oninput = runScan;
+    document.getElementById('btn-de-scan').onclick = runScan;
+
+    container.querySelectorAll('[data-de-pick]').forEach(function (btn) {
+      btn.onclick = function () {
+        const tpl = templates.find(function (x) { return x.id === btn.getAttribute('data-de-pick'); });
+        if (!tpl) return;
+        document.getElementById('de-kode').value = tpl.kode || '';
+        document.getElementById('de-nama').value = tpl.nama || '';
+        editor.value = tpl.isiTemplate || '';
+        runScan();
+      };
+    });
+
+    document.getElementById('btn-de-new').onclick = function () {
+      document.getElementById('de-kode').value = '';
+      document.getElementById('de-nama').value = '';
+      editor.value = '';
+      runScan();
+    };
+
+    document.getElementById('btn-de-save').onclick = async function () {
+      const payload = {
+        kode: document.getElementById('de-kode').value.trim(),
+        nama: document.getElementById('de-nama').value.trim(),
+        isiTemplate: editor.value
+      };
+      if (!payload.kode || !payload.nama) {
+        AppUI.toast('Kode dan nama template wajib diisi.', 'error');
+        return;
+      }
+      const res = await API.call('saveDocTemplate', payload);
+      if (res && res.success) {
+        API.clearCache('boot');
+        AppUI.toast(res.message || 'Template disimpan.', 'success');
+      } else {
+        AppUI.toast((res && res.message) || 'Gagal menyimpan template.', 'error');
+      }
+    };
+
+    runScan();
+  }
+
+  // --------------------------------------------------------------------------
+  // W-18: MASTER PENOMORAN (19 Jenis Surat & Konter Nomor Global)
+  // --------------------------------------------------------------------------
+  function renderMasterPenomoran(container) {
+    if (!Auth.isAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Modul Master Penomoran hanya untuk Admin &amp; Super Admin.</div>';
+      return;
+    }
+
+    const boot = API.getCached('boot', 3600000) || {};
+    const jenisList = Array.isArray(boot.jenisSurat) ? boot.jenisSurat : [];
+    const konterList = Array.isArray(boot.konterNomor) ? boot.konterNomor : [];
+
+    container.innerHTML = [
+      '<div class="space-y-6">',
+      '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Master Penomoran</h1><p class="text-body-sm text-on-surface-variant">Konfigurasi 19 Jenis Dokumen &amp; Pemantauan Konter Nomor Urut Global</p></div>',
+
+      '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+      '    <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Daftar Jenis Surat (' + jenisList.length + ')</h2><span class="text-xs text-on-surface-variant">Sumber: Boot Cache</span></div>',
+      '    <div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+      '      <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-5">Kode</th><th class="py-3 px-4">Nama Jenis Dokumen</th><th class="py-3 px-4">Format Nomor</th><th class="py-3 px-4">Status</th></tr></thead>',
+      '      <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (jenisList.length ? jenisList.map(function (j) {
+        const aktif = j.aktif !== false && String(j.aktif) !== 'false';
+        return '<tr class="hover:bg-primary/5"><td class="py-3 px-5 font-mono-doc text-primary font-bold">' + AppUI.esc(j.kode) + '</td><td class="py-3 px-4 text-on-surface">' + AppUI.esc(j.nama) + '</td><td class="py-3 px-4 font-mono-doc text-xs text-on-surface-variant">' + AppUI.esc(j.formatNomor || '{NO}/{KODE}/{BULAN_ROMawi}/{TAHUN}') + '</td><td class="py-3 px-4">' + (aktif ? '<span class="px-2 py-0.5 rounded-full bg-tertiary/15 text-tertiary text-xs">AKTIF</span>' : '<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs">NONAKTIF</span>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="py-8 text-center text-on-surface-variant">Data jenis surat belum tersedia.</td></tr>') + '</tbody>',
+      '    </table></div>',
+      '  </div>',
+
+      '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+      '    <div class="px-5 py-4 border-b border-outline-variant"><h2 class="text-title-md text-on-surface font-semibold">Konter Nomor Global</h2></div>',
+      '    <div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+      '      <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-5">Kunci Konter</th><th class="py-3 px-4">Tahun</th><th class="py-3 px-4">Nomor Terakhir</th></tr></thead>',
+      '      <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (konterList.length ? konterList.map(function (k) {
+        return '<tr><td class="py-3 px-5 font-mono-doc text-primary">' + AppUI.esc(k.key || k.kode || '-') + '</td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(k.tahun || '-') + '</td><td class="py-3 px-4 font-mono-doc font-bold text-on-surface">' + Number(k.nomorTerakhir || k.lastNumber || 0) + '</td></tr>';
+      }).join('') : '<tr><td colspan="3" class="py-8 text-center text-on-surface-variant">Belum ada riwayat konter nomor.</td></tr>') + '</tbody>',
+      '    </table></div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+  }
+
+  // --------------------------------------------------------------------------
+  // W-19: PEJABAT PENANDATANGAN
+  // --------------------------------------------------------------------------
+  function renderPejabat(container) {
+    if (!Auth.isAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Modul Pejabat hanya untuk Admin &amp; Super Admin.</div>';
+      return;
+    }
+
+    let listData = [];
+
+    const draw = function () {
+      container.innerHTML = [
+        '<div class="space-y-6">',
+        '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
+        '    <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Pejabat Penandatangan</h1><p class="text-body-sm text-on-surface-variant">Kelola Daftar Pejabat Resmi untuk Dokumen &amp; Berita Acara</p></div>',
+        '    <button type="button" id="btn-new-pejabat" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">person_add</span><span>+ Tambah Pejabat</span></button>',
+        '  </div>',
+        '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+        '    <div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+        '      <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3.5 px-5">Nama Lengkap</th><th class="py-3.5 px-4">Jabatan</th><th class="py-3.5 px-4">NIP / ID</th><th class="py-3.5 px-4">Status</th><th class="py-3.5 px-5 text-right">Aksi</th></tr></thead>',
+        '      <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (listData.length ? listData.map(function (p) {
+          const aktif = p.aktif !== false && String(p.aktif) !== 'false';
+          return [
+            '<tr class="hover:bg-primary/5">',
+            '  <td class="py-3.5 px-5 text-on-surface font-semibold">' + AppUI.esc(p.nama) + '</td>',
+            '  <td class="py-3.5 px-4 text-on-surface-variant">' + AppUI.esc(p.jabatan) + '</td>',
+            '  <td class="py-3.5 px-4 font-mono-doc text-xs text-on-surface-variant">' + AppUI.esc(p.nip || p.id || '-') + '</td>',
+            '  <td class="py-3.5 px-4">' + (aktif ? '<span class="px-2.5 py-0.5 rounded-full bg-tertiary/15 text-tertiary text-xs">AKTIF</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs">NONAKTIF</span>') + '</td>',
+            '  <td class="py-3.5 px-5 text-right whitespace-nowrap"><button type="button" data-pjb-edit="' + AppUI.esc(p.id) + '" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary cursor-pointer" title="Edit Pejabat"><span class="material-symbols-outlined text-[18px]">edit</span></button></td>',
+            '</tr>'
+          ].join('');
+        }).join('') : '<tr><td colspan="5" class="py-10 text-center text-on-surface-variant">Belum ada data pejabat.</td></tr>') + '</tbody>',
+        '    </table></div>',
+        '  </div>',
+        '</div>'
+      ].join('');
+
+      document.getElementById('btn-new-pejabat').onclick = function () { openPejabatModal(null, function () { renderPejabat(container); }); };
+      container.querySelectorAll('[data-pjb-edit]').forEach(function (b) {
+        b.onclick = function () {
+          const item = listData.find(function (x) { return x.id === b.getAttribute('data-pjb-edit'); });
+          if (item) openPejabatModal(item, function () { renderPejabat(container); });
+        };
+      });
+    };
+
+    API.swr('pejabat_list', function () { return API.call('getPejabatList', {}); }, function (data) {
+      if (Array.isArray(data) && data.length) {
+        listData = data;
+      } else {
+        const boot = API.getCached('boot', 3600000) || {};
+        listData = Array.isArray(boot.pejabat) ? boot.pejabat : [];
+      }
+      draw();
+    }, 300000);
+  }
+
+  function openPejabatModal(item, onDone) {
     const root = document.getElementById('modal-root');
-    const c = existing || {};
+    const isEdit = !!item;
     root.innerHTML = [
       '<div class="fixed inset-0 z-[80] bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4">',
-      '  <div class="w-full max-w-lg glass-modal border border-outline-variant rounded-2xl p-6 space-y-4">',
-      '    <div class="flex items-center justify-between"><h3 class="text-title-md text-on-surface font-semibold">' + (c.id ? 'Edit Kontak CRM' : 'Tambah Kontak CRM') + '</h3><button id="close-crm" class="text-on-surface-variant hover:text-on-surface cursor-pointer"><span class="material-symbols-outlined">close</span></button></div>',
-      '    <form id="form-crm" class="space-y-3">',
-      '      <div class="grid grid-cols-2 gap-3">',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Nama PIC *</label><input name="nama" required value="' + AppUI.esc(c.nama || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Perusahaan *</label><input name="perusahaan" required value="' + AppUI.esc(c.perusahaan || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Jabatan</label><input name="jabatan" value="' + AppUI.esc(c.jabatan || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Kategori</label><select name="kategori" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface">' + ['Vendor', 'Klien', 'Mitra', 'Pemerintah', 'Bank', 'Lainnya'].map(function (k) { return '<option ' + (c.kategori === k ? 'selected' : '') + '>' + k + '</option>'; }).join('') + '</select></div>',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Email</label><input name="email" type="email" value="' + AppUI.esc(c.email || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '        <div><label class="block text-label-md text-on-surface-variant mb-1">No. HP / WA</label><input name="noHp" value="' + AppUI.esc(c.noHp || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '      </div>',
-      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Alamat</label><input name="alamat" value="' + AppUI.esc(c.alamat || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Tag (pisahkan koma)</label><input name="tag" value="' + AppUI.esc(c.tag || '') + '" placeholder="Logistik,Prioritas" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '      <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancel-crm" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface cursor-pointer">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan Kontak</button></div>',
+      '  <div class="w-full max-w-md glass-modal border border-outline-variant rounded-2xl p-6 space-y-4">',
+      '    <div class="flex items-center justify-between"><h3 class="text-title-md text-on-surface font-semibold">' + (isEdit ? 'Edit Pejabat' : 'Tambah Pejabat Baru') + '</h3><button type="button" id="close-pjb" class="text-on-surface-variant hover:text-on-surface cursor-pointer"><span class="material-symbols-outlined">close</span></button></div>',
+      '    <form id="form-pjb" class="space-y-3">',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Lengkap *</label><input name="nama" required value="' + AppUI.esc(item ? item.nama : '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Jabatan *</label><input name="jabatan" required value="' + AppUI.esc(item ? item.jabatan : '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">NIP / Nomor Pegawai</label><input name="nip" value="' + AppUI.esc(item ? (item.nip || '') : '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Status</label><select name="aktif" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="true" ' + (!item || item.aktif !== false ? 'selected' : '') + '>AKTIF</option><option value="false" ' + (item && item.aktif === false ? 'selected' : '') + '>NONAKTIF</option></select></div>',
+      '      <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancel-pjb" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface cursor-pointer">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan</button></div>',
       '    </form>',
       '  </div>',
       '</div>'
     ].join('');
 
     const close = function () { root.innerHTML = ''; };
-    document.getElementById('close-crm').onclick = close;
-    document.getElementById('cancel-crm').onclick = close;
-    document.getElementById('form-crm').onsubmit = async function (e) {
+    document.getElementById('close-pjb').onclick = close;
+    document.getElementById('cancel-pjb').onclick = close;
+    document.getElementById('form-pjb').onsubmit = async function (e) {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
-      if (c.id) payload.id = c.id;
-      const r = await API.call('saveCrmKontak', payload);
-      if (r && r.success) { AppUI.toast(r.message, 'success'); close(); onDone(); }
-      else AppUI.toast((r && r.message) || 'Gagal menyimpan kontak.', 'error');
+      payload.aktif = payload.aktif === 'true';
+      if (isEdit) payload.id = item.id;
+      const r = await API.call('savePejabat', payload);
+      if (r && r.success) { API.clearCache('boot'); AppUI.toast(r.message || 'Pejabat disimpan.', 'success'); close(); onDone(); }
+      else AppUI.toast((r && r.message) || 'Gagal menyimpan pejabat.', 'error');
     };
   }
 
   // --------------------------------------------------------------------------
-  // W-18: LAPORAN & EKSPOR (CSV Anti-Formula Injection & Print PDF)
+  // W-20: MANAJEMEN PENGGUNA (Super Admin)
   // --------------------------------------------------------------------------
-  function renderLaporan(container) {
-    let activeMod = 'surat_keluar';
-    let rows = [];
+  function renderPengguna(container) {
+    if (!Auth.isSuperAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Manajemen Pengguna khusus Super Admin.</div>';
+      return;
+    }
 
-    const tabs = [
-      { id: 'surat_masuk', label: 'Surat Masuk' },
-      { id: 'surat_keluar', label: 'Surat Keluar' },
-      { id: 'kontrak', label: 'Kontrak', adminOnly: true },
-      { id: 'arsip', label: 'Arsip Penting', adminOnly: true },
-      { id: 'log', label: 'Log Aktivitas', adminOnly: true }
-    ].filter(function (t) { return !t.adminOnly || Auth.isAdmin(); });
+    let listData = [];
 
-    const loadData = async function () {
-      const dari = document.getElementById('lap-dari') ? document.getElementById('lap-dari').value : '';
-      const sampai = document.getElementById('lap-sampai') ? document.getElementById('lap-sampai').value : '';
-      const res = await API.call('getLaporanRekap', { modul: activeMod, dari: dari, sampai: sampai });
-      rows = (res && res.data) || [];
-      drawTable();
-    };
-
-    const drawShell = function () {
+    const draw = function () {
       container.innerHTML = [
         '<div class="space-y-6">',
         '  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">',
-        '    <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Laporan &amp; Rekapitulasi</h1><p class="text-body-sm text-on-surface-variant">Filter multi-parameter dan ekspor dokumen resmi (CSV &amp; PDF)</p></div>',
-        '    <div class="flex items-center gap-2">',
-        '      <button id="btn-exp-csv" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-outline-variant bg-surface-container text-on-surface hover:border-tertiary hover:text-tertiary text-label-lg cursor-pointer"><span class="material-symbols-outlined text-[18px]">table_view</span>Export CSV</button>',
-        '      <button id="btn-exp-pdf" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary text-label-lg cursor-pointer"><span class="material-symbols-outlined text-[18px]">print</span>Cetak PDF</button>',
-        '    </div>',
+        '    <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Manajemen Pengguna</h1><p class="text-body-sm text-on-surface-variant">Kelola Akun, Role (SUPER_ADMIN / ADMIN / STAFF), &amp; Status Aktif</p></div>',
+        '    <button type="button" id="btn-new-user" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">person_add</span><span>+ Tambah Pengguna</span></button>',
         '  </div>',
-        '  <div class="flex flex-wrap gap-2 border-b border-outline-variant pb-2">' + tabs.map(function (t) {
-          return '<button data-lap-tab="' + t.id + '" class="px-4 py-2 rounded-lg text-label-lg cursor-pointer ' + (activeMod === t.id ? 'bg-primary/15 text-primary border border-primary/40 font-semibold' : 'text-on-surface-variant hover:text-on-surface') + '">' + t.label + '</button>';
-        }).join('') + '</div>',
-        '  <div class="rounded-xl bg-surface-container border border-outline-variant p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">',
-        '    <div><label class="block text-label-sm text-on-surface-variant uppercase mb-1">Dari Tanggal</label><input id="lap-dari" type="date" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>',
-        '    <div><label class="block text-label-sm text-on-surface-variant uppercase mb-1">Sampai Tanggal</label><input id="lap-sampai" type="date" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>',
-        '    <button id="btn-lap-filter" class="h-10 px-5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">Terapkan Filter</button>',
+        '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+        '    <div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+        '      <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3.5 px-5">Username</th><th class="py-3.5 px-4">Nama Lengkap</th><th class="py-3.5 px-4">Role</th><th class="py-3.5 px-4">Status</th><th class="py-3.5 px-5 text-right">Aksi</th></tr></thead>',
+        '      <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (listData.length ? listData.map(function (u) {
+          const aktif = u.aktif !== false && String(u.aktif) !== 'false' && u.status !== 'NONAKTIF';
+          return [
+            '<tr class="hover:bg-primary/5">',
+            '  <td class="py-3.5 px-5 font-mono-doc text-primary">' + AppUI.esc(u.username) + '</td>',
+            '  <td class="py-3.5 px-4 text-on-surface font-medium">' + AppUI.esc(u.nama) + '</td>',
+            '  <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded bg-secondary/15 text-secondary font-mono-doc text-xs">' + AppUI.esc(u.role) + '</span></td>',
+            '  <td class="py-3.5 px-4">' + (aktif ? '<span class="px-2.5 py-0.5 rounded-full bg-tertiary/15 text-tertiary text-xs">AKTIF</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-error-container/50 text-error text-xs">NONAKTIF</span>') + '</td>',
+            '  <td class="py-3.5 px-5 text-right whitespace-nowrap"><button type="button" data-usr-edit="' + AppUI.esc(u.username) + '" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary cursor-pointer" title="Edit Pengguna"><span class="material-symbols-outlined text-[18px]">edit</span></button></td>',
+            '</tr>'
+          ].join('');
+        }).join('') : '<tr><td colspan="5" class="py-10 text-center text-on-surface-variant">Belum ada data pengguna.</td></tr>') + '</tbody>',
+        '    </table></div>',
         '  </div>',
-        '  <div id="lap-table-box" class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden"></div>',
         '</div>'
       ].join('');
 
-      container.querySelectorAll('[data-lap-tab]').forEach(function (b) {
-        b.onclick = function () { activeMod = b.getAttribute('data-lap-tab'); drawShell(); loadData(); };
+      document.getElementById('btn-new-user').onclick = function () { openUserModal(null, function () { renderPengguna(container); }); };
+      container.querySelectorAll('[data-usr-edit]').forEach(function (b) {
+        b.onclick = function () {
+          const item = listData.find(function (x) { return x.username === b.getAttribute('data-usr-edit'); });
+          if (item) openUserModal(item, function () { renderPengguna(container); });
+        };
       });
-      document.getElementById('btn-lap-filter').onclick = loadData;
-      document.getElementById('btn-exp-csv').onclick = function () { exportSafeCsv(rows, 'laporan_' + activeMod + '.csv'); };
-      document.getElementById('btn-exp-pdf').onclick = function () { window.print(); };
     };
 
-    const drawTable = function () {
-      const box = document.getElementById('lap-table-box');
-      if (!box) return;
-      if (!rows.length) {
-        box.innerHTML = '<div class="py-12 text-center text-on-surface-variant">Tidak ada data pada rentang filter ini.</div>';
-        return;
-      }
-      const cols = Object.keys(rows[0]).filter(function (k) { return k !== '_row' && !/Base64|Hash|Salt/i.test(k); }).slice(0, 6);
-      box.innerHTML = [
-        '<div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
-        '  <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant">' + cols.map(function (c) { return '<th class="py-3 px-4">' + AppUI.esc(c) + '</th>'; }).join('') + '</tr></thead>',
-        '  <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + rows.slice(0, 100).map(function (r) {
-          return '<tr class="hover:bg-primary/5">' + cols.map(function (c) { return '<td class="py-3 px-4 text-on-surface-variant max-w-xs truncate">' + AppUI.esc(r[c]) + '</td>'; }).join('') + '</tr>';
-        }).join('') + '</tbody>',
-        '</table></div>',
-        '<div class="px-5 py-3 border-t border-outline-variant text-body-sm text-on-surface-variant">Total baris: ' + rows.length + '</div>'
-      ].join('');
-    };
-
-    drawShell();
-    loadData();
+    API.swr('users_list', function () { return API.call('getUsersList', {}); }, function (data) {
+      listData = Array.isArray(data) ? data : [];
+      draw();
+    }, 300000);
   }
 
-  /**
-   * Sanitasi CSV Formula Injection (PRD 5.8: awalan =, +, -, @ diawali kutip tunggal)
-   */
-  function exportSafeCsv(rows, filename) {
-    if (!rows || !rows.length) { AppUI.toast('Tidak ada data untuk diekspor.', 'warning'); return; }
-    const cols = Object.keys(rows[0]).filter(function (k) { return k !== '_row'; });
-    const safeCell = function (val) {
-      let s = String(val === null || val === undefined ? '' : val);
-      if (/^[=+\-@]/.test(s)) s = "'" + s;
-      return '"' + s.replace(/"/g, '""') + '"';
-    };
-    const csv = [cols.map(safeCell).join(',')].concat(rows.map(function (r) {
-      return cols.map(function (c) { return safeCell(r[c]); }).join(',');
-    })).join('\n');
-    AppUI.downloadBlob('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
-    AppUI.toast('File CSV berhasil diekspor.', 'success');
-  }
-
-  // --------------------------------------------------------------------------
-  // W-19..W-22: PENGATURAN (Master Data, Doc Engine, Printer, Rahasia, Migrasi)
-  // --------------------------------------------------------------------------
-  function renderPengaturan(container, subRoute) {
-    const activeTab = subRoute || (Auth.isSuperAdmin() ? 'perusahaan' : 'log');
-    const navItems = [
-      { id: 'perusahaan', label: 'Master Perusahaan', icon: 'business', sa: true },
-      { id: 'pejabat', label: 'Pejabat TTD', icon: 'draw', sa: true },
-      { id: 'jenis', label: 'Master 19 Jenis Surat', icon: 'list_alt', sa: true },
-      { id: 'pengguna', label: 'Manajemen Pengguna', icon: 'group', sa: true },
-      { id: 'branding', label: 'Branding Aplikasi', icon: 'palette', sa: true },
-      { id: 'doc-engine', label: 'Template Doc Engine', icon: 'auto_awesome', sa: false },
-      { id: 'printer', label: 'Template & Printer Thermal', icon: 'receipt_long', sa: true },
-      { id: 'rahasia', label: 'Keamanan Script Properties', icon: 'vpn_key', sa: true },
-      { id: 'migrasi', label: 'Migrasi Database', icon: 'sync_alt', sa: true },
-      { id: 'log', label: 'Log Aktivitas (Audit)', icon: 'history', sa: false }
-    ].filter(function (n) { return !n.sa || Auth.isSuperAdmin(); });
-
-    container.innerHTML = [
-      '<div class="space-y-6">',
-      '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Pengaturan &amp; Konfigurasi</h1><p class="text-body-sm text-on-surface-variant">Master data, keamanan Script Properties, Doc Engine, Printer Thermal, dan Audit Trail</p></div>',
-      '  <div class="flex flex-wrap gap-2 border-b border-outline-variant pb-3">' + navItems.map(function (n) {
-        return '<a href="#/pengaturan/' + n.id + '" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-label-md border transition-colors ' + (activeTab === n.id ? 'bg-primary/15 border-primary text-primary font-semibold' : 'border-outline-variant text-on-surface-variant hover:border-primary') + '"><span class="material-symbols-outlined text-[16px]">' + n.icon + '</span><span>' + n.label + '</span></a>';
-      }).join('') + '</div>',
-      '  <div id="pengaturan-panel"></div>',
+  function openUserModal(item, onDone) {
+    const root = document.getElementById('modal-root');
+    const isEdit = !!item;
+    root.innerHTML = [
+      '<div class="fixed inset-0 z-[80] bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4">',
+      '  <div class="w-full max-w-md glass-modal border border-outline-variant rounded-2xl p-6 space-y-4">',
+      '    <div class="flex items-center justify-between"><h3 class="text-title-md text-on-surface font-semibold">' + (isEdit ? 'Edit Pengguna' : 'Tambah Pengguna Baru') + '</h3><button type="button" id="close-usr" class="text-on-surface-variant hover:text-on-surface cursor-pointer"><span class="material-symbols-outlined">close</span></button></div>',
+      '    <form id="form-usr" class="space-y-3">',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Username *</label><input name="username" required ' + (isEdit ? 'readonly' : '') + ' value="' + AppUI.esc(item ? item.username : '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Lengkap *</label><input name="nama" required value="' + AppUI.esc(item ? item.nama : '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1">Password ' + (isEdit ? '(Kosongkan jika tidak diubah)' : '*') + '</label><input name="password" type="password" ' + (isEdit ? '' : 'required') + ' class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div class="grid grid-cols-2 gap-3">',
+      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Role</label><select name="role" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="STAFF" ' + (item && item.role === 'STAFF' ? 'selected' : '') + '>STAFF</option><option value="ADMIN" ' + (item && item.role === 'ADMIN' ? 'selected' : '') + '>ADMIN</option><option value="SUPER_ADMIN" ' + (item && item.role === 'SUPER_ADMIN' ? 'selected' : '') + '>SUPER_ADMIN</option></select></div>',
+      '        <div><label class="block text-label-md text-on-surface-variant mb-1">Status</label><select name="aktif" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="true" ' + (!item || item.aktif !== false ? 'selected' : '') + '>AKTIF</option><option value="false" ' + (item && item.aktif === false ? 'selected' : '') + '>NONAKTIF</option></select></div>',
+      '      </div>',
+      '      <div class="flex justify-end gap-2 pt-2"><button type="button" id="cancel-usr" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface cursor-pointer">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan</button></div>',
+      '    </form>',
+      '  </div>',
       '</div>'
     ].join('');
 
-    const panel = document.getElementById('pengaturan-panel');
-    if (activeTab === 'perusahaan') renderSetPerusahaan(panel);
-    else if (activeTab === 'pejabat') renderSetPejabat(panel);
-    else if (activeTab === 'jenis') renderSetJenisSurat(panel);
-    else if (activeTab === 'pengguna') renderSetPengguna(panel);
-    else if (activeTab === 'branding') renderSetBranding(panel);
-    else if (activeTab === 'doc-engine') renderSetDocEngine(panel);
-    else if (activeTab === 'printer') renderSetPrinter(panel);
-    else if (activeTab === 'rahasia') renderSetRahasia(panel);
-    else if (activeTab === 'migrasi') renderSetMigrasi(panel);
-    else renderSetLog(panel);
-  }
-
-  async function renderSetPerusahaan(panel) {
-    const res = await API.call('getMasterPerusahaan', {});
-    const c = (res && res.data) || {};
-    panel.innerHTML = [
-      '<form id="form-perusahaan" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-5 max-w-4xl">',
-      '  <h2 class="text-title-md text-on-surface font-semibold">Identitas Perusahaan &amp; Kop Surat</h2>',
-      '  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Lengkap Perusahaan *</label><input name="namaLengkap" required value="' + AppUI.esc(c.namaLengkap || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Singkat (untuk Nomor Surat) *</label><input name="namaSingkat" required value="' + AppUI.esc(c.namaSingkat || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-primary font-mono-doc" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">NPWP</label><input name="npwp" value="' + AppUI.esc(c.npwp || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Kota</label><input name="kota" value="' + AppUI.esc(c.kota || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div class="md:col-span-2"><label class="block text-label-md text-on-surface-variant mb-1">Alamat Lengkap</label><input name="alamat" value="' + AppUI.esc(c.alamat || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Telepon</label><input name="telepon" value="' + AppUI.esc(c.telepon || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Email</label><input name="email" value="' + AppUI.esc(c.email || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div class="md:col-span-2"><label class="block text-label-md text-on-surface-variant mb-1">Unggah Logo Perusahaan (PNG/JPG/SVG maks 2MB)</label><input id="comp-logo" type="file" accept="image/*" class="text-body-sm text-on-surface-variant" /></div>',
-      '  </div>',
-      '  <div class="flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">Simpan Perubahan</button></div>',
-      '</form>'
-    ].join('');
-
-    document.getElementById('form-perusahaan').onsubmit = async function (e) {
+    const close = function () { root.innerHTML = ''; };
+    document.getElementById('close-usr').onclick = close;
+    document.getElementById('cancel-usr').onclick = close;
+    document.getElementById('form-usr').onsubmit = async function (e) {
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
-      const fInput = document.getElementById('comp-logo');
-      if (fInput && fInput.files && fInput.files[0]) {
-        payload.logoBase64 = await AppUI.fileToBase64(fInput.files[0]);
-        payload.logoMime = fInput.files[0].type;
-      }
-      const r = await API.call('savePerusahaan', payload);
-      if (r && r.success) { AppUI.toast(r.message, 'success'); API.call('bootstrapAdmin', {}).then(function (b) { if (b.success) API.setCached('boot', b.data); }); }
-      else AppUI.toast((r && r.message) || 'Gagal menyimpan.', 'error');
+      payload.aktif = payload.aktif === 'true';
+      if (isEdit && !payload.password) delete payload.password;
+      const r = await API.call('saveUser', payload);
+      if (r && r.success) { AppUI.toast(r.message || 'Pengguna disimpan.', 'success'); close(); onDone(); }
+      else AppUI.toast((r && r.message) || 'Gagal menyimpan pengguna.', 'error');
     };
   }
 
-  async function renderSetPejabat(panel) {
-    const res = await API.call('getMasterPejabat', {});
-    const rows = (res && res.data) || [];
-    panel.innerHTML = [
-      '<div class="space-y-4 max-w-4xl">',
-      '  <div class="flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Master Pejabat Penandatangan</h2><button id="btn-add-pjb" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">+ Tambah Pejabat</button></div>',
-      '  <div class="space-y-3">' + rows.map(function (p) {
-        return '<div class="rounded-xl bg-surface-container border border-outline-variant p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><p class="text-title-md text-on-surface font-semibold">' + AppUI.esc(p.nama) + ' <span class="text-body-sm text-on-surface-variant font-normal">• ' + AppUI.esc(p.jabatan) + '</span></p><p class="font-mono-doc text-xs text-outline mt-0.5">NIK: ' + AppUI.esc(p.nik || '-') + '</p></div><div class="flex items-center gap-3"><span class="px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary text-label-sm">Prioritas: ' + (p.urutan || 1) + '</span>' + AppUI.statusBadge(p.aktif ? 'AKTIF' : 'NONAKTIF') + '</div></div>';
-      }).join('') + '</div>',
-      '</div>'
-    ].join('');
+  // --------------------------------------------------------------------------
+  // W-21: PROFIL PERUSAHAAN (Super Admin)
+  // --------------------------------------------------------------------------
+  function renderPerusahaan(container) {
+    if (!Auth.isSuperAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Pengaturan Profil Perusahaan khusus Super Admin.</div>';
+      return;
+    }
 
-    document.getElementById('btn-add-pjb').onclick = function () {
-      const root = document.getElementById('modal-root');
-      root.innerHTML = [
-        '<div class="fixed inset-0 z-[80] bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4">',
-        '  <div class="w-full max-w-md glass-modal border border-outline-variant rounded-2xl p-6 space-y-4">',
-        '    <h3 class="text-title-md text-on-surface font-semibold">Tambah Pejabat Penandatangan</h3>',
-        '    <form id="form-pjb" class="space-y-3">',
-        '      <input name="nama" required placeholder="Nama Lengkap &amp; Gelar" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <input name="jabatan" required placeholder="Jabatan" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <input name="nik" placeholder="NIK" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc" />',
-        '      <div><label class="block text-xs text-on-surface-variant mb-1">Spesimen TTD (PNG transparan maks 500KB)</label><input id="pjb-ttd" type="file" accept="image/png,image/*" class="text-xs text-on-surface-variant" /></div>',
-        '      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById(\'modal-root\').innerHTML=\'\'" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface cursor-pointer">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan</button></div>',
-        '    </form>',
-        '  </div>',
-        '</div>'
-      ].join('');
-      document.getElementById('form-pjb').onsubmit = async function (e) {
-        e.preventDefault();
-        const payload = Object.fromEntries(new FormData(e.target).entries());
-        const f = document.getElementById('pjb-ttd').files[0];
-        if (f) { payload.fileBase64 = await AppUI.fileToBase64(f); payload.fileMime = f.type; }
-        const r = await API.call('savePejabat', payload);
-        if (r && r.success) { AppUI.toast(r.message, 'success'); root.innerHTML = ''; renderSetPejabat(panel); }
-      };
-    };
-  }
-
-  async function renderSetJenisSurat(panel) {
-    const res = await API.call('getMasterJenisSurat', {});
-    const rows = (res && res.data) || [];
-    panel.innerHTML = [
-      '<div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
-      '  <div class="p-4 border-b border-outline-variant flex justify-between items-center"><h2 class="text-title-md text-on-surface font-semibold">Katalog 19 Jenis Dokumen Resmi</h2></div>',
-      '  <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-4">Urutan</th><th class="py-3 px-4">Kode</th><th class="py-3 px-4">Nama Jenis Dokumen</th><th class="py-3 px-4">Modul</th><th class="py-3 px-4">Status</th></tr></thead><tbody class="divide-y divide-outline-variant/60 text-body-sm">' + rows.map(function (j) {
-        return '<tr><td class="py-3 px-4">' + j.urutanMenu + '</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono-doc">' + AppUI.esc(j.kode) + '</span></td><td class="py-3 px-4 text-on-surface font-medium">' + AppUI.esc(j.nama) + '</td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(j.modul) + '</td><td class="py-3 px-4">' + AppUI.statusBadge(j.aktif !== false && String(j.aktif) !== 'false' ? 'AKTIF' : 'NONAKTIF') + '</td></tr>';
-      }).join('') + '</tbody></table></div>',
-      '</div>'
-    ].join('');
-  }
-
-  async function renderSetPengguna(panel) {
-    const res = await API.call('getMasterPengguna', {});
-    const rows = (res && res.data) || [];
-    panel.innerHTML = [
-      '<div class="space-y-4">',
-      '  <div class="flex items-center justify-between"><h2 class="text-title-md text-on-surface font-semibold">Manajemen Pengguna (RBAC)</h2><button id="btn-add-user" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">+ Tambah Pengguna</button></div>',
-      '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-4">Username</th><th class="py-3 px-4">Nama Lengkap</th><th class="py-3 px-4">Email</th><th class="py-3 px-4">Peran</th><th class="py-3 px-4">Status</th></tr></thead><tbody class="divide-y divide-outline-variant/60 text-body-sm">' + rows.map(function (u) {
-        return '<tr><td class="py-3 px-4 font-mono-doc text-primary">' + AppUI.esc(u.username) + '</td><td class="py-3 px-4 text-on-surface font-medium">' + AppUI.esc(u.nama) + '</td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(u.email) + '</td><td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-secondary/15 border border-secondary/30 text-secondary text-label-sm">' + AppUI.esc(u.peran) + '</span></td><td class="py-3 px-4">' + AppUI.statusBadge(u.aktif !== false ? 'AKTIF' : 'NONAKTIF') + '</td></tr>';
-      }).join('') + '</tbody></table></div>',
-      '</div>'
-    ].join('');
-
-    document.getElementById('btn-add-user').onclick = function () {
-      const root = document.getElementById('modal-root');
-      root.innerHTML = [
-        '<div class="fixed inset-0 z-[80] bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center p-4">',
-        '  <div class="w-full max-w-md glass-modal border border-outline-variant rounded-2xl p-6 space-y-4">',
-        '    <h3 class="text-title-md text-on-surface font-semibold">Tambah Pengguna Baru</h3>',
-        '    <form id="form-new-user" class="space-y-3">',
-        '      <input name="username" required placeholder="Username (4-24 karakter)" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <input name="nama" required placeholder="Nama Lengkap" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <input name="email" type="email" required placeholder="Email" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <select name="peran" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="ADMIN">ADMIN</option><option value="STAFF">STAFF</option><option value="SUPER_ADMIN">SUPER_ADMIN</option></select>',
-        '      <input name="password" type="password" required minlength="8" placeholder="Password Awal (min 8 karakter)" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById(\'modal-root\').innerHTML=\'\'" class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface cursor-pointer">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan</button></div>',
-        '    </form>',
-        '  </div>',
-        '</div>'
-      ].join('');
-      document.getElementById('form-new-user').onsubmit = async function (e) {
-        e.preventDefault();
-        const r = await API.call('savePengguna', Object.fromEntries(new FormData(e.target).entries()));
-        if (r && r.success) { AppUI.toast(r.message, 'success'); root.innerHTML = ''; renderSetPengguna(panel); }
-        else AppUI.toast((r && r.message) || 'Gagal menambah pengguna.', 'error');
-      };
-    };
-  }
-
-  function renderSetBranding(panel) {
     const boot = API.getCached('boot', 3600000) || {};
-    const b = boot.branding || {};
-    panel.innerHTML = [
-      '<form id="form-branding" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4 max-w-2xl">',
-      '  <h2 class="text-title-md text-on-surface font-semibold">Identitas Portal &amp; Tema</h2>',
-      '  <div><label class="block text-label-md text-on-surface-variant mb-1">Nama Aplikasi / Portal</label><input name="appName" value="' + AppUI.esc(b.appName || 'e-SURAT UMKM v2.0') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '  <div><label class="block text-label-md text-on-surface-variant mb-1">Tagline Aplikasi</label><input name="appTagline" value="' + AppUI.esc(b.appTagline || '') + '" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '  <div class="grid grid-cols-2 gap-4">',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Warna Primer</label><input name="primaryColor" type="color" value="' + AppUI.esc(b.primaryColor || '#06b6d4') + '" class="w-full h-10 rounded-lg bg-background border border-outline-variant" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Warna Aksen</label><input name="accentColor" type="color" value="' + AppUI.esc(b.accentColor || '#0d9488') + '" class="w-full h-10 rounded-lg bg-background border border-outline-variant" /></div>',
-      '  </div>',
-      '  <div class="flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan Branding</button></div>',
-      '</form>'
-    ].join('');
+    const p = boot.perusahaan || {};
 
-    document.getElementById('form-branding').onsubmit = async function (e) {
-      e.preventDefault();
-      const r = await API.call('saveBrandingApp', Object.fromEntries(new FormData(e.target).entries()));
-      if (r && r.success) AppUI.toast(r.message, 'success');
-    };
-  }
-
-  /**
-   * Pengaturan Doc Engine — Template Scanner & Editor (gas-doc-engine)
-   */
-  async function renderSetDocEngine(panel) {
-    const res = await API.call('de.template.list', {});
-    const list = (res && res.data) || [];
-    let selected = list[0] || { id: '', kode: 'SK', nama: 'Template Baru', isiTemplate: 'Dengan hormat,\n\n{{ISI}}' };
-
-    const draw = function () {
-      const scan = DocEngine.scanText(selected.isiTemplate || '');
-      panel.innerHTML = [
-        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">',
-        '  <div class="lg:col-span-4 rounded-xl bg-surface-container border border-outline-variant p-4 space-y-2">',
-        '    <div class="flex items-center justify-between pb-2 border-b border-outline-variant"><h3 class="text-title-md text-on-surface font-semibold">Template Doc Engine</h3><button id="de-new-btn" class="text-xs px-2.5 py-1 rounded bg-primary-container text-on-primary font-semibold cursor-pointer">+ Baru</button></div>',
-        list.map(function (t) {
-          return '<button data-de-sel="' + AppUI.esc(t.id) + '" class="w-full text-left p-3 rounded-lg border cursor-pointer ' + (t.id === selected.id ? 'bg-primary/15 border-primary text-primary' : 'bg-background border-outline-variant text-on-surface hover:border-primary') + '"><div class="font-semibold text-sm">' + AppUI.esc(t.nama) + '</div><div class="font-mono-doc text-xs opacity-80">' + AppUI.esc(t.kode) + ' • v' + (t.versi || 1) + '</div></button>';
-        }).join(''),
-        '  </div>',
-        '  <div class="lg:col-span-8 rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
-        '    <h3 class="text-title-md text-on-surface font-semibold">Editor &amp; Pemindai Placeholder {{...}}</h3>',
-        '    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">',
-        '      <input id="de-ed-nama" value="' + AppUI.esc(selected.nama) + '" placeholder="Nama Template" class="h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface" />',
-        '      <input id="de-ed-kode" value="' + AppUI.esc(selected.kode) + '" placeholder="Kode Jenis (SPN/SK)" class="h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc" />',
-        '    </div>',
-        '    <input id="de-ed-fileid" value="' + AppUI.esc(selected.fileId || '') + '" placeholder="Opsional: Google Docs/Sheets/Slides File ID Drive" class="w-full h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm font-mono-doc" />',
-        '    <textarea id="de-ed-isi" rows="8" class="w-full p-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-xs">' + AppUI.esc(selected.isiTemplate || '') + '</textarea>',
-        '    <div class="p-3 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface-variant"><strong>Field Terdeteksi:</strong> ' + (scan.bidang.length ? scan.bidang.map(function (b) { return '<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded bg-primary/15 text-primary font-mono">' + AppUI.esc(b.key) + ' (' + b.tipe + ')</span>'; }).join('') : 'Hanya placeholder sistem.') + '</div>',
-        '    <div class="flex justify-end"><button id="de-save-btn" class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">Simpan Template</button></div>',
-        '  </div>',
-        '</div>'
-      ].join('');
-
-      panel.querySelectorAll('[data-de-sel]').forEach(function (b) {
-        b.onclick = function () { selected = list.find(function (x) { return x.id === b.getAttribute('data-de-sel'); }); draw(); };
-      });
-      document.getElementById('de-new-btn').onclick = function () {
-        selected = { id: '', kode: 'SK', nama: 'Template Kustom Baru', isiTemplate: 'Dengan hormat,\n\nKepada {{TUJUAN}},\n{{ISI}}\nNilai: {{NOMINAL|rupiah}}' };
-        draw();
-      };
-      document.getElementById('de-save-btn').onclick = async function () {
-        const r = await API.call('de.template.save', {
-          id: selected.id || undefined,
-          nama: document.getElementById('de-ed-nama').value,
-          kode: document.getElementById('de-ed-kode').value,
-          fileId: document.getElementById('de-ed-fileid').value.trim(),
-          isiTemplate: document.getElementById('de-ed-isi').value
-        });
-        if (r && r.success) { AppUI.toast(r.message, 'success'); renderSetDocEngine(panel); }
-        else AppUI.toast((r && r.message) || 'Gagal menyimpan template.', 'error');
-      };
-    };
-    draw();
-  }
-
-  /**
-   * Pengaturan Printer & Editor Template Struk Thermal (gas-struk-resi-printer)
-   */
-  async function renderSetPrinter(panel) {
-    const resList = await API.call('struk.semua', {});
-    const resCfg = await API.call('printer.get', {});
-    const tpls = (resList && resList.data) || [];
-    const cfg = (resCfg && resCfg.data) || { lebarKertas: 58, autoCut: true, rangkap: 1 };
-    let selected = tpls[0] || { id: '', kode: 'RESI_SURAT_KELUAR', nama: 'Resi Surat', lebar: 32, isi: '' };
-
-    const draw = function () {
-      const sampleData = { TOKO_NAMA: 'PT. KARYA MANDIRI', TOKO_ALAMAT: 'Jakarta Selatan', NOTA: '001/SPN/PT-KMS/XII/2026', TANGGAL: '2026-12-06', JAM: '10:15', KASIR: 'Admin', PELANGGAN: 'PT. Solusi Teknologi', NO_ASAL: '518/1420', SIFAT: 'Penting', JENIS: 'Surat Penawaran', PEJABAT: 'Budi Santoso, S.T.', PERIHAL: 'Penawaran Pengadaan Perangkat IT', DISPOSISI: 'Divisi Operasional', STATUS: 'TERBIT', TOTAL: 25000000, KODE_VERIFIKASI: 'K8M2P9X4RT', URL_VERIFIKASI: window.location.origin + '/?v=K8M2P9X4RT' };
-      const parsed = StrukPrinter.renderLines(selected.isi, sampleData, Number(selected.lebar) || 32);
-      const htmlPrev = StrukPrinter.renderHtmlPreview(parsed, Number(selected.lebar) || 32, sampleData.TOKO_NAMA);
-
-      panel.innerHTML = [
-        '<div class="space-y-6">',
-        '  <div class="rounded-xl bg-surface-container border border-outline-variant p-5 flex flex-wrap items-end gap-4">',
-        '    <div><label class="block text-label-sm text-on-surface-variant uppercase mb-1">Lebar Kertas Default</label><select id="pr-lebar" class="h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="58" ' + (cfg.lebarKertas === 58 ? 'selected' : '') + '>58 mm (32 kolom)</option><option value="80" ' + (cfg.lebarKertas === 80 ? 'selected' : '') + '>80 mm (48 kolom)</option></select></div>',
-        '    <div><label class="block text-label-sm text-on-surface-variant uppercase mb-1">Rangkap Default</label><select id="pr-rangkap" class="h-10 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="1" ' + (cfg.rangkap === 1 ? 'selected' : '') + '>1</option><option value="2" ' + (cfg.rangkap === 2 ? 'selected' : '') + '>2</option><option value="3" ' + (cfg.rangkap === 3 ? 'selected' : '') + '>3</option></select></div>',
-        '    <label class="inline-flex items-center gap-2 h-10 text-body-sm text-on-surface"><input id="pr-autocut" type="checkbox" ' + (cfg.autoCut ? 'checked' : '') + ' /> Auto-Cut ESC/POS</label>',
-        '    <button id="pr-save-cfg" class="h-10 px-4 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan Config Printer</button>',
-        '  </div>',
-        '  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">',
-        '    <div class="lg:col-span-7 rounded-xl bg-surface-container border border-outline-variant p-5 space-y-3">',
-        '      <div class="flex flex-wrap gap-2">' + tpls.map(function (t) {
-          return '<button data-st-sel="' + AppUI.esc(t.id) + '" class="px-3 py-1.5 rounded-lg text-xs border cursor-pointer ' + (t.id === selected.id ? 'bg-primary/15 border-primary text-primary font-semibold' : 'border-outline-variant text-on-surface-variant') + '">' + AppUI.esc(t.nama) + '</button>';
-        }).join('') + '</div>',
-        '      <textarea id="st-ed-isi" rows="12" class="w-full p-3 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-xs">' + AppUI.esc(selected.isi) + '</textarea>',
-        '      <div class="flex justify-between items-center"><span class="text-xs text-outline">Direktif: [C] [L] [R] [B] [LR]kiri||kanan [-] [=] [BOX] [QR] [BAR] [CUT]</span><button id="st-save-tpl" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan Template</button></div>',
-        '    </div>',
-        '    <div class="lg:col-span-5 rounded-xl bg-surface-container-lowest border border-outline-variant p-5 flex flex-col items-center">',
-        '      <span class="text-label-sm text-primary uppercase mb-3">Live Preview Struk/Resi</span>',
-        '      <div id="st-live-prev" class="thermal-paper ' + (Number(selected.lebar) === 48 ? 'w-80' : 'w-58') + '">' + htmlPrev + '</div>',
-        '    </div>',
-        '  </div>',
-        '</div>'
-      ].join('');
-
-      panel.querySelectorAll('[data-st-sel]').forEach(function (b) {
-        b.onclick = function () { selected = tpls.find(function (x) { return x.id === b.getAttribute('data-st-sel'); }); draw(); };
-      });
-      document.getElementById('st-ed-isi').oninput = function (e) {
-        selected.isi = e.target.value;
-        const p = StrukPrinter.renderLines(selected.isi, sampleData, Number(selected.lebar) || 32);
-        document.getElementById('st-live-prev').innerHTML = StrukPrinter.renderHtmlPreview(p, Number(selected.lebar) || 32, sampleData.TOKO_NAMA);
-      };
-      document.getElementById('st-save-tpl').onclick = async function () {
-        const r = await API.call('struk.simpan', { id: selected.id, kode: selected.kode, isi: selected.isi, lebar: selected.lebar });
-        if (r && r.success) AppUI.toast(r.message, 'success');
-      };
-      document.getElementById('pr-save-cfg').onclick = async function () {
-        const r = await API.call('printer.simpan', {
-          lebarKertas: Number(document.getElementById('pr-lebar').value),
-          rangkap: Number(document.getElementById('pr-rangkap').value),
-          autoCut: document.getElementById('pr-autocut').checked
-        });
-        if (r && r.success) AppUI.toast(r.message, 'success');
-      };
-    };
-    draw();
-  }
-
-  /**
-   * Keamanan Script Properties (gas-rahasia-script-properties R5 & R6)
-   */
-  async function renderSetRahasia(panel) {
-    const res = await API.call('getStatusRahasia', {});
-    const items = (res && res.data) || [];
-    panel.innerHTML = [
-      '<form id="form-rahasia" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4 max-w-3xl">',
-      '  <div><h2 class="text-title-md text-on-surface font-semibold">Penyimpanan Rahasia Script Properties</h2><p class="text-body-sm text-on-surface-variant">Nilai rahasia tersimpan eksklusif di PropertiesService Google Apps Script. Kosongkan input bila tidak ingin mengubah; ketik <code class="text-error">__HAPUS__</code> untuk menghapus.</p></div>',
-      '  <div class="space-y-3">' + items.map(function (it) {
-        return '<div class="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="font-mono-doc text-sm text-primary">' + AppUI.esc(it.key) + '</div><div class="text-xs text-on-surface-variant">' + (it.ada ? 'Tersimpan: <span class="font-mono-doc text-tertiary">' + AppUI.esc(it.nilaiTersamar) + '</span>' : '<span class="text-outline">Belum diatur</span>') + '</div></div><input name="' + AppUI.esc(it.key) + '" type="' + (it.publik ? 'text' : 'password') + '" placeholder="Masukkan nilai baru..." class="sm:w-72 h-9 px-3 rounded-lg bg-background border border-outline-variant text-on-surface text-body-sm" /></div>';
-      }).join('') + '</div>',
-      '  <div class="flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Simpan ke Script Properties</button></div>',
-      '</form>'
-    ].join('');
-
-    document.getElementById('form-rahasia').onsubmit = async function (e) {
-      e.preventDefault();
-      const itemsPayload = Object.fromEntries(new FormData(e.target).entries());
-      const r = await API.call('simpanRahasia', { items: itemsPayload });
-      if (r && r.success) { AppUI.toast(r.message, 'success'); renderSetRahasia(panel); }
-      else AppUI.toast((r && r.message) || 'Gagal menyimpan rahasia.', 'error');
-    };
-  }
-
-  /**
-   * Utilitas Migrasi & Delta-Sync Database (gas-migrasi-database)
-   */
-  function renderSetMigrasi(panel) {
-    panel.innerHTML = [
-      '<div class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-5 max-w-3xl">',
-      '  <div><h2 class="text-title-md text-on-surface font-semibold">Migrasi &amp; Delta-Sync Spreadsheet Lama</h2><p class="text-body-sm text-on-surface-variant">Spreadsheet sumber hanya dibaca (read-only), dicocokkan berdasarkan nama header kolom, dan diproses secara idempoten.</p></div>',
-      '  <div><label class="block text-label-md text-on-surface-variant mb-1.5">ID atau URL Google Spreadsheet Sumber (Versi Lama) *</label><input id="mig-source" placeholder="https://docs.google.com/spreadsheets/d/1ABC... atau Spreadsheet ID" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-sm" /></div>',
-      '  <div class="flex flex-wrap gap-3">',
-      '    <button id="btn-mig-scan" class="px-5 py-2.5 rounded-lg border border-primary bg-primary/15 text-primary font-semibold cursor-pointer">1. Pindai Simulasi (Dry-Run)</button>',
-      '    <button id="btn-mig-run" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">2. Eksekusi Migrasi / Delta-Sync</button>',
-      '  </div>',
-      '  <div id="mig-result"></div>',
-      '</div>'
-    ].join('');
-
-    const run = async function (actionName) {
-      const sourceId = document.getElementById('mig-source').value.trim();
-      if (!sourceId) { AppUI.toast('Masukkan ID atau URL Spreadsheet sumber.', 'warning'); return; }
-      const r = await API.call(actionName, { sourceId: sourceId });
-      const box = document.getElementById('mig-result');
-      if (!r || !r.success) { AppUI.toast((r && r.message) || 'Gagal memindai.', 'error'); return; }
-      AppUI.toast(r.message, 'success');
-      box.innerHTML = '<div class="rounded-lg bg-surface-container-low border border-outline-variant p-4 space-y-2"><p class="text-label-md text-primary font-semibold">' + (r.data.dryRun ? 'Hasil Simulasi (Dry-Run)' : 'Hasil Eksekusi Migrasi') + '</p>' + (r.data.results || []).map(function (it) {
-        return '<div class="flex items-center justify-between text-body-sm border-b border-outline-variant/40 py-1.5"><span class="font-mono-doc text-on-surface">' + AppUI.esc(it.sheet) + '</span><span class="text-on-surface-variant">Tambah: <strong class="text-tertiary">' + it.inserted + '</strong> • Update: <strong class="text-primary">' + it.updated + '</strong> • Lewati: ' + it.skipped + '</span></div>';
-      }).join('') + '</div>';
-    };
-
-    document.getElementById('btn-mig-scan').onclick = function () { run('migrasiScan'); };
-    document.getElementById('btn-mig-run').onclick = function () {
-      if (confirm('Jalankan migrasi data nyata ke spreadsheet saat ini?')) run('migrasiEksekusi');
-    };
-  }
-
-  async function renderSetLog(panel) {
-    const res = await API.call('getLogAktivitas', {});
-    const rows = (res && res.data) || [];
-    panel.innerHTML = [
-      '<div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
-      '  <div class="p-4 border-b border-outline-variant flex justify-between items-center"><h2 class="text-title-md text-on-surface font-semibold">Log Aktivitas (Audit Trail)</h2><span class="text-xs text-outline">Total ' + rows.length + ' entri</span></div>',
-      '  <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-4">Waktu</th><th class="py-3 px-4">Username</th><th class="py-3 px-4">Peran</th><th class="py-3 px-4">Aksi</th><th class="py-3 px-4">Modul</th><th class="py-3 px-4">Detail</th></tr></thead><tbody class="divide-y divide-outline-variant/60 text-body-sm">' + rows.slice(0, 100).map(function (l) {
-        return '<tr><td class="py-3 px-4 font-mono-doc text-xs text-on-surface-variant whitespace-nowrap">' + AppUI.fmtDateTime(l.waktu) + '</td><td class="py-3 px-4 font-mono-doc text-primary">' + AppUI.esc(l.username) + '</td><td class="py-3 px-4">' + AppUI.esc(l.peran) + '</td><td class="py-3 px-4 font-semibold text-on-surface">' + AppUI.esc(l.aksi) + '</td><td class="py-3 px-4 text-on-surface-variant">' + AppUI.esc(l.modul) + '</td><td class="py-3 px-4 text-on-surface-variant max-w-md truncate">' + AppUI.esc(l.detail) + '</td></tr>';
-      }).join('') + '</tbody></table></div>',
-      '</div>'
-    ].join('');
-  }
-
-  // --------------------------------------------------------------------------
-  // W-23: PROFIL SAYA & UBAH PASSWORD
-  // --------------------------------------------------------------------------
-  function renderProfil(container) {
-    const u = Auth.getUser() || {};
     container.innerHTML = [
-      '<div class="max-w-3xl mx-auto space-y-6">',
-      '  <div><h1 class="text-headline-md text-on-surface font-bold">Profil Saya</h1><p class="text-body-sm text-on-surface-variant">Informasi akun pengguna dan keamanan kata sandi</p></div>',
-      '  <div class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
-      '    <div class="flex flex-col items-center text-center pb-4 border-b border-outline-variant/60">',
-      '      <div class="w-16 h-16 rounded-full bg-primary/20 border-2 border-primary text-primary text-xl font-bold flex items-center justify-center mb-3">' + AppUI.esc((u.nama || u.username || 'U').slice(0, 2).toUpperCase()) + '</div>',
-      '      <h2 class="text-headline-sm text-on-surface font-bold">' + AppUI.esc(u.nama || u.username) + '</h2>',
-      '      <div class="flex items-center gap-2 mt-1"><span class="px-2.5 py-0.5 rounded-full bg-secondary/15 border border-secondary/30 text-secondary text-label-sm">' + AppUI.esc(u.peran || Auth.role()) + '</span><span class="text-xs text-tertiary">● Aktif</span></div>',
+      '<div class="max-w-4xl mx-auto space-y-6">',
+      '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Profil Perusahaan &amp; Kop Surat</h1><p class="text-body-sm text-on-surface-variant">Identitas Instansi, Kota Terbit, &amp; Informasi Kontak untuk Dokumen Resmi</p></div>',
+      '  <form id="form-perusahaan" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
+      '    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Nama Lengkap Perusahaan *</label><input name="namaLengkap" required value="' + AppUI.esc(p.namaLengkap || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Nama Singkat / Brand</label><input name="namaSingkat" value="' + AppUI.esc(p.namaSingkat || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Kota / Tempat Terbit *</label><input name="kota" required value="' + AppUI.esc(p.kota || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Telepon / WhatsApp</label><input name="telepon" value="' + AppUI.esc(p.telepon || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Email Resmi</label><input name="email" type="email" value="' + AppUI.esc(p.email || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div><label class="block text-label-md text-on-surface-variant mb-1.5">Website</label><input name="website" value="' + AppUI.esc(p.website || '') + '" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
+      '      <div class="md:col-span-2"><label class="block text-label-md text-on-surface-variant mb-1.5">Alamat Lengkap *</label><textarea name="alamat" rows="2" required class="w-full p-3 rounded-lg bg-background border border-outline-variant text-on-surface">' + AppUI.esc(p.alamat || '') + '</textarea></div>',
+      '      <div class="md:col-span-2"><label class="block text-label-md text-on-surface-variant mb-1.5">URL Logo (Opsional)</label><input name="logoUrl" value="' + AppUI.esc(p.logoUrl || '') + '" placeholder="https://..." class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface font-mono-doc text-xs" /></div>',
       '    </div>',
-      '    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-body-sm">',
-      '      <div><span class="block text-label-sm text-outline uppercase">Username</span><span class="font-mono-doc text-on-surface">' + AppUI.esc(u.username) + '</span></div>',
-      '      <div><span class="block text-label-sm text-outline uppercase">Email</span><span class="text-on-surface">' + AppUI.esc(u.email || '-') + '</span></div>',
-      '    </div>',
-      '  </div>',
-      '  <form id="form-ubah-pass" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
-      '    <h3 class="text-title-md text-on-surface font-semibold">Ubah Password</h3>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Password Saat Ini</label><input id="pw-cur" type="password" required class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Password Baru</label><input id="pw-new" type="password" required minlength="8" class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /><div class="mt-2 h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden"><div id="pw-bar" class="h-full w-0 bg-tertiary transition-all"></div></div></div>',
-      '    <div><label class="block text-label-md text-on-surface-variant mb-1">Konfirmasi Password Baru</label><input id="pw-cnf" type="password" required class="w-full h-11 px-4 rounded-lg bg-background border border-outline-variant text-on-surface" /></div>',
-      '    <div class="text-xs text-on-surface-variant space-y-1 bg-surface-container-low p-3 rounded-lg border border-outline-variant"><p>✓ Minimal 8 karakter</p><p>✓ Mengandung kombinasi huruf dan angka</p></div>',
-      '    <div class="flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold cursor-pointer">Ubah Password</button></div>',
+      '    <div class="flex justify-end pt-2"><button type="submit" id="btn-save-p" class="px-6 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">Simpan Profil Perusahaan</button></div>',
       '  </form>',
       '</div>'
     ].join('');
 
-    document.getElementById('pw-new').oninput = function (e) {
-      const v = e.target.value;
-      let score = 0;
-      if (v.length >= 8) score += 40;
-      if (/[A-Za-z]/.test(v) && /\d/.test(v)) score += 40;
-      if (/[^A-Za-z0-9]/.test(v)) score += 20;
-      document.getElementById('pw-bar').style.width = score + '%';
+    document.getElementById('form-perusahaan').onsubmit = async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-p');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      const r = await API.call('savePerusahaan', payload);
+      if (r && r.success) {
+        API.clearCache('boot');
+        AppUI.toast(r.message || 'Profil perusahaan diperbarui.', 'success');
+      } else {
+        AppUI.toast((r && r.message) || 'Gagal menyimpan profil perusahaan.', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Simpan Profil Perusahaan';
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // W-22: LOG AKTIVITAS (Super Admin)
+  // --------------------------------------------------------------------------
+  function renderLogAktivitas(container) {
+    if (!Auth.isSuperAdmin()) {
+      container.innerHTML = '<div class="rounded-xl bg-surface-container border border-error/40 p-8 text-center text-error">Akses ditolak. Log Aktivitas khusus Super Admin.</div>';
+      return;
+    }
+
+    let listData = [];
+    let filterQ = '';
+
+    const draw = function () {
+      const filtered = listData.filter(function (l) {
+        const hay = [l.username || '', l.aksi || '', l.detail || '', l.targetId || ''].join(' ').toLowerCase();
+        return !filterQ || hay.indexOf(filterQ.toLowerCase()) > -1;
+      });
+
+      container.innerHTML = [
+        '<div class="space-y-6">',
+        '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Log Aktivitas Sistem</h1><p class="text-body-sm text-on-surface-variant">Jejak Audit Penerbitan, Perubahan, &amp; Penarikan Dokumen</p></div>',
+        '  <div class="rounded-xl bg-surface-container border border-outline-variant p-4"><input id="log-search" value="' + AppUI.esc(filterQ) + '" placeholder="Cari pengguna, aksi, atau detail log..." class="w-full h-10 px-4 rounded-lg bg-background border border-outline-variant text-body-sm text-on-surface" /></div>',
+        '  <div class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">',
+        '    <div class="overflow-x-auto"><table class="w-full text-left border-collapse">',
+        '      <thead><tr class="bg-surface-container-low text-label-sm text-on-surface-variant uppercase border-b border-outline-variant"><th class="py-3 px-5">Waktu</th><th class="py-3 px-4">Pengguna</th><th class="py-3 px-4">Aksi</th><th class="py-3 px-5">Detail</th></tr></thead>',
+        '      <tbody class="divide-y divide-outline-variant/60 text-body-sm">' + (filtered.length ? filtered.map(function (l) {
+          return '<tr class="hover:bg-primary/5"><td class="py-3 px-5 font-mono-doc text-xs text-on-surface-variant whitespace-nowrap">' + AppUI.fmtDateTime(l.timestamp || l.createdAt) + '</td><td class="py-3 px-4 font-mono-doc text-xs text-primary">' + AppUI.esc(l.username || '-') + '</td><td class="py-3 px-4 font-semibold text-on-surface">' + AppUI.esc(l.aksi || '-') + '</td><td class="py-3 px-5 text-on-surface-variant">' + AppUI.esc(l.detail || l.targetId || '-') + '</td></tr>';
+        }).join('') : '<tr><td colspan="4" class="py-10 text-center text-on-surface-variant">Belum ada log aktivitas.</td></tr>') + '</tbody>',
+        '    </table></div>',
+        '  </div>',
+        '</div>'
+      ].join('');
+
+      document.getElementById('log-search').oninput = function (e) { filterQ = e.target.value; draw(); };
     };
 
-    document.getElementById('form-ubah-pass').onsubmit = async function (e) {
+    API.swr('activity_logs', function () { return API.call('getActivityLogs', {}); }, function (data) {
+      listData = Array.isArray(data) ? data : [];
+      draw();
+    }, 120000);
+  }
+
+  // --------------------------------------------------------------------------
+  // W-23: PENGATURAN STRUK THERMAL (58mm / 80mm)
+  // --------------------------------------------------------------------------
+  function renderPengaturanStruk(container) {
+    const boot = API.getCached('boot', 3600000) || {};
+    const saved = (boot.strukConfig) || { lebar: '80mm', tampilkanQr: true, catatanKaki: 'Dokumen sah terverifikasi sistem.' };
+
+    container.innerHTML = [
+      '<div class="max-w-3xl mx-auto space-y-6">',
+      '  <div><h1 class="text-headline-md md:text-headline-lg text-on-surface font-bold">Pengaturan Struk Thermal</h1><p class="text-body-sm text-on-surface-variant">Konfigurasi Lebar Kertas Thermal (58mm / 80mm), QR, &amp; Catatan Kaki</p></div>',
+      '  <form id="form-struk-cfg" class="rounded-xl bg-surface-container border border-outline-variant p-6 space-y-4">',
+      '    <div><label class="block text-label-md text-on-surface-variant mb-1.5">Lebar Kertas Printer Thermal</label><select name="lebar" class="w-full h-11 px-3 rounded-lg bg-background border border-outline-variant text-on-surface"><option value="58mm" ' + (saved.lebar === '58mm' ? 'selected' : '') + '>58mm (Kecil)</option><option value="80mm" ' + (saved.lebar !== '58mm' ? 'selected' : '') + '>80mm (Standar)</option></select></div>',
+      '    <div><label class="inline-flex items-center gap-2 text-body-sm text-on-surface cursor-pointer"><input type="checkbox" name="tampilkanQr" ' + (saved.tampilkanQr !== false ? 'checked' : '') + ' class="rounded border-outline-variant bg-background text-primary-container" /><span>Tampilkan QR Code Verifikasi pada Resi Thermal</span></label></div>',
+      '    <div><label class="block text-label-md text-on-surface-variant mb-1.5">Catatan Kaki Struk</label><textarea name="catatanKaki" rows="3" class="w-full p-3 rounded-lg bg-background border border-outline-variant text-on-surface">' + AppUI.esc(saved.catatanKaki || '') + '</textarea></div>',
+      '    <div class="flex justify-end gap-3 pt-2">',
+      '      <button type="button" id="btn-test-struk" class="px-4 py-2.5 rounded-lg border border-outline-variant text-on-surface hover:border-primary cursor-pointer">Pratinjau Resi Uji</button>',
+      '      <button type="submit" class="px-6 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary cursor-pointer">Simpan Pengaturan</button>',
+      '    </div>',
+      '  </form>',
+      '</div>'
+    ].join('');
+
+    document.getElementById('btn-test-struk').onclick = function () {
+      if (window.StrukUI) {
+        StrukUI.pratinjau({
+          jenis: 'RESI_SURAT_KELUAR',
+          data: StrukUI.mapSuratKeluar({
+            nomorSurat: '001/SPH/XII/2026',
+            kodeJenis: 'SPH',
+            tujuan: 'PT. Contoh Mitra Utama',
+            perihal: 'Uji Cetak Resi Thermal',
+            status: 'TERBIT',
+            kodeVerifikasi: 'DEMO-VERIF-001'
+          }, boot.perusahaan),
+          nomor: '001/SPH/XII/2026'
+        });
+      } else {
+        AppUI.toast('Komponen StrukUI belum tersedia.', 'info');
+      }
+    };
+
+    document.getElementById('form-struk-cfg').onsubmit = async function (e) {
       e.preventDefault();
-      const cur = document.getElementById('pw-cur').value;
-      const nw = document.getElementById('pw-new').value;
-      const cnf = document.getElementById('pw-cnf').value;
-      if (nw !== cnf) { AppUI.toast('Konfirmasi password tidak cocok.', 'error'); return; }
-      const r = await API.call('changePassword', { currentPassword: cur, newPassword: nw });
-      if (r && r.success) { AppUI.toast(r.message, 'success'); e.target.reset(); }
-      else AppUI.toast((r && r.message) || 'Gagal mengubah password.', 'error');
+      const fd = new FormData(e.target);
+      const payload = {
+        lebar: fd.get('lebar'),
+        tampilkanQr: !!fd.get('tampilkanQr'),
+        catatanKaki: fd.get('catatanKaki')
+      };
+      const r = await API.call('saveStrukConfig', payload);
+      if (r && r.success) {
+        API.clearCache('boot');
+        AppUI.toast(r.message || 'Pengaturan struk disimpan.', 'success');
+      } else {
+        AppUI.toast((r && r.message) || 'Gagal menyimpan pengaturan struk.', 'error');
+      }
     };
   }
 
   window.PagesAdmin = {
-    renderCrm: renderCrm,
-    renderLaporan: renderLaporan,
-    renderPengaturan: renderPengaturan,
-    renderProfil: renderProfil
+    renderDashboard: renderDashboard,
+    renderRekap: renderRekap,
+    renderDocEngine: renderDocEngine,
+    renderMasterPenomoran: renderMasterPenomoran,
+    renderPejabat: renderPejabat,
+    renderPengguna: renderPengguna,
+    renderPerusahaan: renderPerusahaan,
+    renderLogAktivitas: renderLogAktivitas,
+    renderPengaturanStruk: renderPengaturanStruk
   };
 })();
