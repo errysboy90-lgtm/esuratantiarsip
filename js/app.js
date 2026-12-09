@@ -28,7 +28,7 @@
         .replace(/</g, '<')
         .replace(/>/g, '>')
         .replace(/"/g, '"')
-        .replace(/'/g, ''');
+        .replace(/'/g, '&#39;');
     },
     fmtDate: function (v) {
       if (!v) return '-';
